@@ -2,6 +2,7 @@
 
 <div align="center">
 
+[![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-blue?logo=googlechrome)](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
 ![Version](https://img.shields.io/badge/version-1.0.1-blue)
 ![Manifest](https://img.shields.io/badge/manifest-v3-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -64,9 +65,17 @@ TypoGrammar Write is a **Chrome browser extension** that checks your grammar, sp
 
 ---
 
-## Installation (Developer / Unpacked)
+## Installation
 
-> TypoGrammar Write is not yet on the Chrome Web Store. Load it manually in under a minute.
+### From the Chrome Web Store (Recommended)
+
+**[Install TypoGrammar Write on the Chrome Web Store](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)**
+
+1. Click the link above and hit **Add to Chrome**.
+2. Confirm the permissions prompt.
+3. The **T** icon appears in your toolbar — click the puzzle piece and pin it for easy access.
+
+### Developer / Unpacked Install
 
 1. [Download or clone](https://github.com/Elomami1976/Typogrammar-Write) this repository.
 2. Open Chrome and navigate to `chrome://extensions`.
@@ -139,7 +148,7 @@ The manifest declares only the `storage` permission. No `host_permissions` for e
 
 ## Roadmap
 
-- [ ] Publish to Chrome Web Store
+- [x] Publish to Chrome Web Store — [available now](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
 - [ ] More grammar rules (passive voice, tense consistency)
 - [ ] Rich-text editor support (Google Docs, Notion)
 - [ ] Custom personal word list
