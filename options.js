@@ -1,0 +1,175 @@
+// TypoGrammar Write — options page
+const DEFAULTS = {
+  enabled: true,
+  mode: 'basic',
+  variety: 'us',
+  showExplanations: true,
+  learnerMode: true,
+  ieltsTips: false,
+  categories: { grammar: true, spelling: true, style: true, learner: true },
+  ignored: [],
+  stats: { mistakesFound: 0, correctionsAccepted: 0, wordsChecked: 0 },
+  offlineDictionary: true,
+  cloudCheck: false,
+  cloudEndpoint: 'https://api.languagetool.org/v2/check',
+  cloudLanguage: 'en-US'
+};
+const $ = (s) => document.querySelector(s);
+
+function flash() {
+  const t = $('#saved'); t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1100);
+}
+
+async function load() {
+  const d = { ...DEFAULTS, ...(await chrome.storage.local.get(null)) };
+  const cats = { ...DEFAULTS.categories, ...(d.categories || {}) };
+  $('#enabled').checked = d.enabled !== false;
+  $('#variety').value = d.variety;
+  $('#showExplanations').checked = !!d.showExplanations;
+  $('#learnerMode').checked = !!d.learnerMode;
+  $('#ieltsTips').checked = !!d.ieltsTips;
+  document.querySelectorAll('#mode span').forEach(s => s.classList.toggle('on', s.dataset.v === d.mode));
+  document.querySelectorAll('input[data-cat]').forEach(cb => { cb.checked = cats[cb.dataset.cat] !== false; });
+
+  // engines
+  $('#offlineDictionary').checked = d.offlineDictionary !== false;
+  $('#cloudCheck').checked = !!d.cloudCheck;
+  $('#cloudEndpoint').value = d.cloudEndpoint || DEFAULTS.cloudEndpoint;
+  $('#cloudLanguage').value = d.cloudLanguage || DEFAULTS.cloudLanguage;
+  reflectCloudUI(!!d.cloudCheck);
+}
+
+function reflectCloudUI(on) {
+  $('#cloud-settings').style.display = on ? 'flex' : 'none';
+  const badge = document.getElementById('mode-badge');
+  if (badge) {
+    if (on) {
+      badge.textContent = '● Cloud + Offline';
+      badge.style.background = 'rgba(245,158,11,.14)';
+      badge.style.color = '#B45309';
+    } else {
+      badge.textContent = '● 100% Offline';
+      badge.style.background = 'rgba(16,185,129,.12)';
+      badge.style.color = 'var(--success)';
+    }
+  }
+  const lead = document.getElementById('privacy-lead');
+  const list = document.getElementById('privacy-list');
+  if (on && lead && list) {
+    lead.innerHTML = '<b style="color:var(--danger)">Cloud check is enabled.</b> Your text is sent to a remote LanguageTool server every time you stop typing.';
+    list.innerHTML = `
+      <li>Regex grammar &amp; offline dictionary still run locally.</li>
+      <li>Your typed text is sent over HTTPS to the configured endpoint.</li>
+      <li>No accounts, no tracking, no analytics from this extension.</li>
+      <li>Disable Cloud grammar above to return to 100% offline mode.</li>`;
+  } else if (lead && list) {
+    lead.textContent = 'TypoGrammar Write is built privacy-first.';
+    list.innerHTML = `
+      <li>All checks run <b>locally</b> on your device.</li>
+      <li>No text is ever sent to any server.</li>
+      <li>No accounts, no tracking, no analytics.</li>
+      <li>Your settings are stored only on this browser.</li>`;
+  }
+
+async function patch(p) {
+  const cur = await chrome.storage.local.get(null);
+  await chrome.storage.local.set({ ...cur, ...p });
+  flash();
+}
+
+function bind() {
+  $('#enabled').addEventListener('change', e => patch({ enabled: e.target.checked }));
+  $('#variety').addEventListener('change', e => patch({ variety: e.target.value }));
+  $('#showExplanations').addEventListener('change', e => patch({ showExplanations: e.target.checked }));
+  $('#learnerMode').addEventListener('change', e => patch({ learnerMode: e.target.checked }));
+  $('#ieltsTips').addEventListener('change', e => patch({ ieltsTips: e.target.checked }));
+
+  document.querySelectorAll('#mode span').forEach(s => {
+    s.addEventListener('click', () => {
+      document.querySelectorAll('#mode span').forEach(x => x.classList.remove('on'));
+      s.classList.add('on');
+      patch({ mode: s.dataset.v });
+    });
+  });
+
+  document.querySelectorAll('input[data-cat]').forEach(cb => {
+    cb.addEventListener('change', async () => {
+      const cur = await chrome.storage.local.get('categories');
+      const cats = { ...DEFAULTS.categories, ...(cur.categories || {}) };
+      cats[cb.dataset.cat] = cb.checked;
+      patch({ categories: cats });
+    });
+  });
+
+  $('#reset-stats').addEventListener('click', async () => {
+    await patch({ stats: { mistakesFound: 0, correctionsAccepted: 0, wordsChecked: 0 } });
+  });
+  $('#reset-all').addEventListener('click', async () => {
+    if (!confirm('Restore all settings to defaults?')) return;
+    await chrome.storage.local.clear();
+    await chrome.storage.local.set(DEFAULTS);
+    load();
+    flash();
+  });
+
+  // engines
+  $('#offlineDictionary').addEventListener('change', e => patch({ offlineDictionary: e.target.checked }));
+
+  $('#cloudCheck').addEventListener('change', async (e) => {
+    const wantOn = e.target.checked;
+    if (wantOn) {
+      // request the host permission so fetch works without breaking the offline manifest
+      const granted = await new Promise((resolve) => {
+        try {
+          chrome.permissions.request(
+            { origins: ['https://api.languagetool.org/*'] },
+            (g) => resolve(!!g)
+          );
+        } catch (err) { resolve(false); }
+      });
+      if (!granted) {
+        e.target.checked = false;
+        const status = $('#cloud-status');
+        if (status) status.textContent = 'Permission denied. Cloud check stays off.';
+        return;
+      }
+    }
+    reflectCloudUI(wantOn);
+    await patch({ cloudCheck: wantOn });
+    if (wantOn) testCloudConnection();
+  });
+
+  $('#cloudEndpoint').addEventListener('change', e => {
+    patch({ cloudEndpoint: e.target.value.trim() || DEFAULTS.cloudEndpoint });
+    testCloudConnection();
+  });
+  $('#cloudLanguage').addEventListener('change', e => patch({ cloudLanguage: e.target.value }));
+}
+
+async function testCloudConnection() {
+  const status = $('#cloud-status');
+  if (!status) return;
+  status.textContent = 'Testing connection…';
+  try {
+    const ep = $('#cloudEndpoint').value.trim() || DEFAULTS.cloudEndpoint;
+    const body = new URLSearchParams();
+    body.set('text', 'This are a test.');
+    body.set('language', 'en-US');
+    const res = await fetch(ep, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    });
+    if (!res.ok) { status.textContent = `✗ HTTP ${res.status} — check the endpoint URL.`; return; }
+    const data = await res.json();
+    status.style.color = 'var(--success)';
+    status.textContent = `✓ Connected. ${(data.matches || []).length} match(es) on the test sentence.`;
+    setTimeout(() => { status.style.color = 'var(--muted)'; }, 3000);
+  } catch (err) {
+    status.style.color = 'var(--danger)';
+    status.textContent = `✗ ${err.message || err}`;
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => { load(); bind(); });

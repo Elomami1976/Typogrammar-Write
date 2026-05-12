@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>TypoGrammar Write</title>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="hd">
+    <div class="brand">
+      <img src="48x48.png" alt="" />
+      <div>
+        <b>TypoGrammar <span>Write</span></b>
+        <small>Privacy-first writing assistant</small>
+      </div>
+    </div>
+    <span class="offline" id="mode-badge">● 100% Offline</span>
+  </header>
+
+  <section class="enabled-row">
+    <div>
+      <b id="enabled-label">Enabled</b>
+      <small>Check writing on every page</small>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="enabled" />
+      <span class="slider"></span>
+    </label>
+  </section>
+
+  <section class="stats">
+    <div class="stat">
+      <div class="num" id="stat-mistakes">0</div>
+      <div class="lbl">Mistakes found</div>
+    </div>
+    <div class="stat success">
+      <div class="num" id="stat-fixes">0</div>
+      <div class="lbl">Fixes accepted</div>
+    </div>
+    <div class="stat">
+      <div class="num" id="stat-words">0</div>
+      <div class="lbl">Words checked</div>
+    </div>
+  </section>
+
+  <section class="quick">
+    <h4>Quick settings</h4>
+
+    <div class="row">
+      <span>Mode</span>
+      <div class="seg" data-key="mode">
+        <span data-v="basic" class="on">Basic</span>
+        <span data-v="advanced">Advanced</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <span>English variety</span>
+      <select id="variety">
+        <option value="us">🇺🇸 American</option>
+        <option value="uk">🇬🇧 British</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <span>Show explanations</span>
+      <label class="switch sm">
+        <input type="checkbox" id="showExplanations" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <span>Learner mode</span>
+      <label class="switch sm">
+        <input type="checkbox" id="learnerMode" />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+      <span>IELTS / TOEFL tips</span>
+      <label class="switch sm">
+        <input type="checkbox" id="ieltsTips" />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="categories">
+    <h4>What to check</h4>
+    <label><input type="checkbox" data-cat="grammar" /> <span class="dot d-grammar"></span> Grammar</label>
+    <label><input type="checkbox" data-cat="spelling" /> <span class="dot d-spelling"></span> Spelling</label>
+    <label><input type="checkbox" data-cat="learner" /> <span class="dot d-learner"></span> Learner mistakes</label>
+    <label><input type="checkbox" data-cat="style" /> <span class="dot d-style"></span> Style</label>
+  </section>
+
+  <footer class="ft">
+    <button id="open-options" class="btn-ghost">⚙ All settings</button>
+    <button id="reset-stats" class="btn-ghost">Reset stats</button>
+  </footer>
+
+  <div class="tagline">
+    <b>Write better. Learn better.</b>
+    <small>Your data stays on your device.</small>
+    <small>
+      <a href="mailto:contact@typogrammar.com">contact@typogrammar.com</a>
+       · 
+      <a href="https://typogrammar.com/privacy-policy" target="_blank" rel="noopener">Privacy</a>
+       ·  v1.0.0
+    </small>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<title>TypoGrammar Write — Privacy-first writing assistant</title>
+<style>
+  :root{
+    --primary:#1E3A8A;
+    --secondary:#2563EB;
+    --accent:#38BDF8;
+    --bg:#F8FAFC;
+    --text:#1E293B;
+    --success:#10B981;
+    --border:#E2E8F0;
+    --muted:#64748B;
+    --warn:#F59E0B;
+    --danger:#EF4444;
+    --shadow-sm: 0 1px 2px rgba(15,23,42,.04), 0 1px 1px rgba(15,23,42,.03);
+    --shadow-md: 0 8px 24px -8px rgba(15,23,42,.12), 0 2px 6px rgba(15,23,42,.05);
+    --shadow-lg: 0 30px 60px -20px rgba(15,23,42,.18), 0 12px 24px -12px rgba(15,23,42,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.5;}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- Top nav ---------- */
+  .nav{
+    max-width:1320px;margin:0 auto;padding:22px 32px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;color:var(--primary);font-size:18px}
+  .brand img{width:36px;height:36px;border-radius:8px;box-shadow:var(--shadow-sm)}
+  .nav-links{display:flex;gap:28px;color:var(--muted);font-size:14px;font-weight:500}
+  .nav-links a:hover{color:var(--primary)}
+  .nav-cta{display:flex;gap:10px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;
+    border:1px solid transparent;cursor:pointer;transition:.15s;
+  }
+  .btn-ghost{color:var(--primary);background:transparent}
+  .btn-primary{background:var(--secondary);color:#fff;box-shadow:0 6px 16px -4px rgba(37,99,235,.45)}
+  .btn-primary:hover{background:var(--primary)}
+  .btn-outline{background:#fff;color:var(--primary);border-color:var(--border)}
+
+  /* ---------- Hero ---------- */
+  .hero{
+    max-width:1320px;margin:0 auto;padding:24px 32px 64px;
+    display:grid;grid-template-columns: 380px 1fr;gap:36px;align-items:start;
+  }
+  .hero-left{position:sticky;top:24px}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    background:#EFF6FF;color:var(--secondary);
+    padding:6px 12px;border-radius:999px;font-size:12px;font-weight:600;
+    border:1px solid #DBEAFE;margin-bottom:18px;
+  }
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+  h1.headline{
+    font-size:44px;line-height:1.1;letter-spacing:-.02em;
+    color:var(--primary);margin:0 0 16px;font-weight:800;
+  }
+  .sub{color:var(--muted);font-size:17px;margin:0 0 24px;max-width:380px}
+  .features{list-style:none;padding:0;margin:0 0 28px;display:flex;flex-direction:column;gap:12px}
+  .features li{
+    display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:var(--text);
+  }
+  .check{
+    flex:none;width:22px;height:22px;border-radius:50%;
+    background:rgba(16,185,129,.12);color:var(--success);
+    display:grid;place-items:center;font-size:13px;font-weight:700;
+  }
+  .hero-cta{display:flex;gap:10px;margin-bottom:18px}
+  .hero-meta{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
+  .stars{color:#F59E0B;letter-spacing:2px}
+
+  /* ---------- Browser mockup ---------- */
+  .browser{
+    background:#fff;border-radius:16px;overflow:hidden;
+    box-shadow:var(--shadow-lg);border:1px solid var(--border);
+  }
+  .browser-bar{
+    display:flex;align-items:center;gap:14px;
+    padding:12px 16px;background:#F1F5F9;border-bottom:1px solid var(--border);
+  }
+  .traffic{display:flex;gap:6px}
+  .traffic span{width:12px;height:12px;border-radius:50%}
+  .traffic span:nth-child(1){background:#FF5F57}
+  .traffic span:nth-child(2){background:#FEBC2E}
+  .traffic span:nth-child(3){background:#28C840}
+  .url-bar{
+    flex:1;background:#fff;border:1px solid var(--border);border-radius:8px;
+    padding:7px 12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;
+  }
+  .url-bar .lock{color:var(--success);font-size:11px}
+  .ext-pill{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#fff;border:1px solid var(--border);border-radius:8px;
+    padding:5px 10px;font-size:12px;font-weight:600;color:var(--primary);
+  }
+  .ext-pill .tg-mini{
+    width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,var(--secondary),var(--accent));
+    display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;
+  }
+  .ext-pill .count{
+    background:var(--success);color:#fff;border-radius:999px;
+    font-size:10px;padding:1px 6px;font-weight:700;
+  }
+
+  /* ---------- Editor + sidebar layout ---------- */
+  .work{display:grid;grid-template-columns:1fr 320px;}
+  .editor{
+    padding:28px 32px 32px;background:#fff;min-height:540px;
+    border-right:1px solid var(--border);
+  }
+  .doc-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .doc-title{font-size:15px;color:var(--muted)}
+  .doc-title b{color:var(--text)}
+  .doc-tools{display:flex;gap:8px}
+  .pill{
+    font-size:11px;padding:4px 10px;border-radius:999px;
+    background:#F1F5F9;color:var(--muted);font-weight:600;
+  }
+  .pill.green{background:rgba(16,185,129,.10);color:var(--success)}
+  .editor h2.subject{
+    font-size:22px;margin:0 0 10px;color:var(--text);font-weight:700;letter-spacing:-.01em;
+  }
+  .to{font-size:13px;color:var(--muted);margin-bottom:18px;border-bottom:1px solid var(--border);padding-bottom:12px}
+  .to b{color:var(--text)}
+  .doc-body{font-size:15.5px;line-height:1.85;color:var(--text)}
+  .doc-body p{margin:0 0 14px}
+
+  /* underlines */
+  .err{
+    text-decoration: underline wavy var(--danger);
+    text-underline-offset: 4px;
+    cursor:pointer;position:relative;
+  }
+  .style{
+    text-decoration: underline wavy var(--accent);
+    text-underline-offset: 4px;
+    cursor:pointer;position:relative;
+  }
+  .fixed{
+    background:rgba(16,185,129,.12);color:var(--success);
+    padding:1px 4px;border-radius:4px;font-weight:600;
+  }
+
+  /* popup */
+  .popup{
+    position:relative;display:inline-block;
+  }
+  .popup-card{
+    position:absolute;left:-12px;top:calc(100% + 14px);
+    width:340px;background:#fff;border:1px solid var(--border);
+    border-radius:14px;box-shadow:var(--shadow-lg);padding:16px;z-index:10;
+  }
+  .popup-card::before{
+    content:"";position:absolute;top:-7px;left:32px;width:14px;height:14px;
+    background:#fff;border-left:1px solid var(--border);border-top:1px solid var(--border);
+    transform:rotate(45deg);
+  }
+  .pop-tag{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+    color:var(--danger);margin-bottom:10px;
+  }
+  .pop-tag .sq{width:8px;height:8px;border-radius:2px;background:var(--danger)}
+  .pop-row{display:flex;align-items:center;gap:10px;font-size:15px;margin-bottom:6px}
+  .strike{color:var(--danger);text-decoration:line-through}
+  .arrow{color:var(--muted)}
+  .correct{color:var(--success);font-weight:700}
+  .pop-explain{
+    font-size:13px;color:var(--muted);background:#F8FAFC;
+    border-left:3px solid var(--accent);padding:10px 12px;border-radius:6px;margin:10px 0 14px;
+  }
+  .pop-actions{display:flex;gap:8px}
+  .btn-accept{
+    flex:1;background:var(--success);color:#fff;border:none;border-radius:8px;
+    padding:9px 12px;font-weight:600;font-size:13px;cursor:pointer;
+  }
+  .btn-ignore{
+    flex:1;background:#fff;color:var(--muted);border:1px solid var(--border);
+    border-radius:8px;padding:9px 12px;font-weight:600;font-size:13px;cursor:pointer;
+  }
+
+  /* second popup variant for "capable to" */
+  .popup-card.style-pop .pop-tag{color:var(--secondary)}
+  .popup-card.style-pop .pop-tag .sq{background:var(--secondary)}
+  .popup-card.style-pop::before{}
+
+  /* ---------- Sidebar (extension panel) ---------- */
+  .sidebar{
+    background:#FAFBFF;padding:18px 16px;display:flex;flex-direction:column;gap:14px;
+  }
+  .side-head{display:flex;align-items:center;gap:10px}
+  .side-head .tg-mini{
+    width:30px;height:30px;border-radius:8px;
+    background:linear-gradient(135deg,var(--secondary),var(--accent));
+    display:grid;place-items:center;color:#fff;font-weight:800;
+  }
+  .side-head h3{margin:0;font-size:14px;color:var(--primary);font-weight:700}
+  .side-head p{margin:0;font-size:11px;color:var(--muted)}
+  .privacy-badge{
+    margin-left:auto;background:rgba(16,185,129,.12);color:var(--success);
+    padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700;
+    display:inline-flex;align-items:center;gap:5px;
+  }
+  .privacy-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--success)}
+
+  .tabs{
+    display:flex;background:#fff;border:1px solid var(--border);border-radius:10px;padding:4px;
+  }
+  .tabs button{
+    flex:1;border:none;background:transparent;font-size:12px;font-weight:600;
+    color:var(--muted);padding:7px 6px;border-radius:7px;cursor:pointer;
+  }
+  .tabs button.active{background:var(--primary);color:#fff}
+
+  .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px;
+  }
+  .stat .num{font-size:22px;font-weight:800;color:var(--primary);line-height:1}
+  .stat .lbl{font-size:11px;color:var(--muted);margin-top:4px}
+  .stat.score .num{color:var(--success)}
+  .bar{
+    height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden;margin-top:8px;
+  }
+  .bar > span{display:block;height:100%;background:linear-gradient(90deg,var(--secondary),var(--accent))}
+  .bar.green > span{background:var(--success)}
+
+  .sugg-list{display:flex;flex-direction:column;gap:8px}
+  .sugg{
+    background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;
+    display:flex;gap:10px;align-items:flex-start;font-size:12.5px;
+  }
+  .sugg .ico{
+    width:24px;height:24px;border-radius:6px;flex:none;display:grid;place-items:center;
+    font-weight:700;font-size:12px;
+  }
+  .sugg.gram .ico{background:rgba(239,68,68,.12);color:var(--danger)}
+  .sugg.style .ico{background:rgba(56,189,248,.18);color:var(--secondary)}
+  .sugg.spell .ico{background:rgba(245,158,11,.15);color:var(--warn)}
+  .sugg .body b{color:var(--text)}
+  .sugg .body{color:var(--muted);line-height:1.45}
+  .sugg .body .fix{color:var(--success);font-weight:700}
+
+  /* settings panel */
+  .settings{
+    background:#fff;border:1px solid var(--border);border-radius:12px;padding:14px;
+  }
+  .settings h4{margin:0 0 12px;font-size:13px;color:var(--primary)}
+  .setting-row{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:12.5px;padding:9px 0;border-bottom:1px dashed var(--border);
+  }
+  .setting-row:last-child{border:none}
+  .switch{
+    width:34px;height:20px;background:var(--success);border-radius:999px;position:relative;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;background:#fff;border-radius:50%;
+    box-shadow:var(--shadow-sm);
+  }
+  .switch.off{background:#CBD5E1}
+  .switch.off::after{left:2px;right:auto}
+  .seg{
+    display:inline-flex;background:#F1F5F9;border-radius:7px;padding:2px;font-size:11px;font-weight:600;
+  }
+  .seg span{padding:4px 10px;border-radius:5px;color:var(--muted);cursor:pointer}
+  .seg span.on{background:#fff;color:var(--primary);box-shadow:var(--shadow-sm)}
+  .select{
+    font-size:11px;font-weight:600;color:var(--primary);background:#F1F5F9;
+    border:1px solid var(--border);border-radius:6px;padding:4px 8px;
+  }
+
+  /* ---------- Feature cards ---------- */
+  .features-section{
+    max-width:1320px;margin:0 auto;padding:48px 32px;
+  }
+  .features-section h2{
+    font-size:32px;color:var(--primary);margin:0 0 8px;letter-spacing:-.02em;text-align:center;font-weight:800;
+  }
+  .features-section .lead{text-align:center;color:var(--muted);margin:0 0 36px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+  .card{
+    background:#fff;border:1px solid var(--border);border-radius:16px;padding:24px;
+    box-shadow:var(--shadow-sm);transition:.2s;
+  }
+  .card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+  .card .ic{
+    width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+    font-size:20px;margin-bottom:14px;
+  }
+  .ic.blue{background:rgba(37,99,235,.12);color:var(--secondary)}
+  .ic.cyan{background:rgba(56,189,248,.18);color:var(--secondary)}
+  .ic.green{background:rgba(16,185,129,.12);color:var(--success)}
+  .ic.deep{background:rgba(30,58,138,.10);color:var(--primary)}
+  .card h3{font-size:16px;margin:0 0 8px;color:var(--primary)}
+  .card p{font-size:13.5px;color:var(--muted);margin:0;line-height:1.55}
+
+  /* ---------- Footer ---------- */
+  footer{
+    background:linear-gradient(135deg,var(--primary) 0%, #152C68 100%);
+    color:#fff;margin-top:32px;
+  }
+  .footer-inner{
+    max-width:1320px;margin:0 auto;padding:60px 32px 40px;
+    display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;
+  }
+  .foot-brand{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .foot-brand img{width:48px;height:48px;border-radius:10px}
+  .foot-brand b{font-size:22px;font-weight:800}
+  .foot-tag{font-size:18px;color:var(--accent);font-weight:600;margin-bottom:18px;font-style:italic}
+  .foot-bullets{display:flex;flex-direction:column;gap:10px;font-size:13.5px;color:#CBD5E1}
+  .foot-bullets span{display:flex;align-items:center;gap:10px}
+  .foot-bullets .ck{
+    width:20px;height:20px;border-radius:50%;background:rgba(56,189,248,.18);color:var(--accent);
+    display:grid;place-items:center;font-size:11px;font-weight:700;
+  }
+  footer h5{font-size:13px;margin:0 0 14px;color:#fff;text-transform:uppercase;letter-spacing:.08em}
+  footer ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+  footer ul li{font-size:13.5px;color:#94A3B8}
+  footer ul li:hover{color:#fff}
+  .foot-bottom{
+    border-top:1px solid rgba(255,255,255,.10);
+    max-width:1320px;margin:0 auto;padding:18px 32px;
+    display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#94A3B8;
+  }
+  .foot-bottom .badges{display:flex;gap:10px}
+  .foot-bottom .badges span{
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+    padding:5px 10px;border-radius:999px;font-weight:600;color:#CBD5E1;
+  }
+</style>
+</head>
+<body>
+
+<!-- Top nav -->
+<nav class="nav">
+  <div class="brand">
+    <img src="48x48.png" alt="TypoGrammar Write" />
+    <span>TypoGrammar <span style="color:var(--secondary)">Write</span></span>
+  </div>
+  <div class="nav-links">
+    <a>Features</a><a>How it works</a><a>For learners</a><a>Privacy</a><a>Pricing</a>
+  </div>
+  <div class="nav-cta">
+    <button class="btn btn-ghost">Sign in</button>
+    <button class="btn btn-primary">＋ Add to Chrome</button>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <!-- Left -->
+  <div class="hero-left">
+    <span class="badge"><span class="dot"></span> 100% Offline · No tracking</span>
+    <h1 class="headline">Grammar help that stays private.</h1>
+    <p class="sub">Runs entirely on your device, no servers, no tracking.</p>
+
+    <ul class="features">
+      <li><span class="check">✓</span> Grammar and spelling correction</li>
+      <li><span class="check">✓</span> Common learner mistakes detection</li>
+      <li><span class="check">✓</span> Clear explanations</li>
+      <li><span class="check">✓</span> Style suggestions</li>
+      <li><span class="check">✓</span> IELTS &amp; TOEFL writing support</li>
+      <li><span class="check">✓</span> Works anywhere you type</li>
+    </ul>
+
+    <div class="hero-cta">
+      <button class="btn btn-primary">＋ Add to Chrome — Free</button>
+      <button class="btn btn-outline">▶ Watch demo</button>
+    </div>
+    <div class="hero-meta">
+      <span class="stars">★★★★★</span>
+      <span>4.9 · 12,400+ learners</span>
+    </div>
+  </div>
+
+  <!-- Center: Browser mockup -->
+  <div class="browser">
+    <div class="browser-bar">
+      <div class="traffic"><span></span><span></span><span></span></div>
+      <div class="url-bar">
+        <span class="lock">🔒</span> mail.google.com / compose
+      </div>
+      <div class="ext-pill">
+        <span class="tg-mini">T</span> TypoGrammar <span class="count">3</span>
+      </div>
+    </div>
+
+    <div class="work">
+      <!-- Editor -->
+      <div class="editor">
+        <div class="doc-meta">
+          <div class="doc-title"><b>Project update</b> — Draft to: Manager</div>
+          <div class="doc-tools">
+            <span class="pill green">● Checking on-device</span>
+            <span class="pill">Auto-save</span>
+          </div>
+        </div>
+
+        <h2 class="subject">Project Update — Phase 1 Completion</h2>
+        <div class="to">To: <b>sarah.lee@company.com</b> &nbsp;·&nbsp; From: me</div>
+
+        <div class="doc-body">
+          <p>Hi Sarah,</p>
+          <p>
+            I'm writing to share a quick update on the project.
+            <span class="popup">
+              <span class="err">We has completed</span>
+              <span class="popup-card">
+                <span class="pop-tag"><span class="sq"></span> Subject–Verb Agreement</span>
+                <div class="pop-row">
+                  <span class="strike">We has completed</span>
+                </div>
+                <div class="pop-row">
+                  <span class="arrow">→</span>
+                  <span class="correct">We have completed</span>
+                </div>
+                <div class="pop-explain">
+                  Use <b>have</b> with the pronoun <b>we</b>. The verb <i>has</i> is only used with <i>he</i>, <i>she</i>, or <i>it</i>.
+                </div>
+                <div class="pop-actions">
+                  <button class="btn-accept">✓ Accept</button>
+                  <button class="btn-ignore">Ignore</button>
+                </div>
+              </span>
+            </span>
+            the first phase of the design review and our team
+            <span class="fixed">is</span> ready to move to phase two next week.
+          </p>
+
+          <p>
+            The new framework feels solid, and I believe the team is fully
+            <span class="popup">
+              <span class="style">capable to</span>
+              <span class="popup-card style-pop">
+                <span class="pop-tag" style="color:var(--secondary)"><span class="sq" style="background:var(--secondary)"></span> Preposition Choice</span>
+                <div class="pop-row">
+                  <span class="strike">capable to deliver</span>
+                </div>
+                <div class="pop-row">
+                  <span class="arrow">→</span>
+                  <span class="correct">capable of delivering</span>
+                </div>
+                <div class="pop-explain">
+                  After <b>capable</b>, use <b>of</b> + the <b>-ing</b> form of the verb. Example: <i>capable of working</i>.
+                </div>
+                <div class="pop-actions">
+                  <button class="btn-accept">✓ Accept</button>
+                  <button class="btn-ignore">Ignore</button>
+                </div>
+              </span>
+            </span>
+            deliver the milestone on time. I would also like to <span class="style">discuss about</span> the timeline with you on Friday.
+          </p>
+
+          <p>Thanks for your support!<br/>— Tarik</p>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="side-head">
+          <span class="tg-mini">T</span>
+          <div>
+            <h3>TypoGrammar Write</h3>
+            <p>Beginner-friendly mode</p>
+          </div>
+          <span class="privacy-badge"><span class="dot"></span> 100% Offline</span>
+        </div>
+
+        <div class="tabs">
+          <button class="active">Suggestions</button>
+          <button>Explanations</button>
+          <button>Statistics</button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="num">3</div>
+            <div class="lbl">Mistakes found</div>
+          </div>
+          <div class="stat score">
+            <div class="num">92</div>
+            <div class="lbl">Grammar score</div>
+            <div class="bar green"><span style="width:92%"></span></div>
+          </div>
+          <div class="stat">
+            <div class="num" style="color:var(--secondary)">A2</div>
+            <div class="lbl">Readability · Easy</div>
+            <div class="bar"><span style="width:78%"></span></div>
+          </div>
+          <div class="stat">
+            <div class="num" style="color:var(--accent)">142</div>
+            <div class="lbl">Words written</div>
+          </div>
+        </div>
+
+        <div class="sugg-list">
+          <div class="sugg gram">
+            <span class="ico">G</span>
+            <div class="body">
+              <b>Subject–verb agreement</b><br/>
+              "We has" → <span class="fix">We have</span>
+            </div>
+          </div>
+          <div class="sugg gram">
+            <span class="ico">G</span>
+            <div class="body">
+              <b>Preposition</b><br/>
+              "capable to" → <span class="fix">capable of</span>
+            </div>
+          </div>
+          <div class="sugg style">
+            <span class="ico">S</span>
+            <div class="body">
+              <b>Wordy phrase</b><br/>
+              "discuss about" → <span class="fix">discuss</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings">
+          <h4>⚙ Settings</h4>
+          <div class="setting-row">
+            <span>Mode</span>
+            <span class="seg"><span class="on">Basic</span><span>Advanced</span></span>
+          </div>
+          <div class="setting-row">
+            <span>English variety</span>
+            <span class="select">🇺🇸 American ▾</span>
+          </div>
+          <div class="setting-row">
+            <span>Show explanations</span>
+            <span class="switch"></span>
+          </div>
+          <div class="setting-row">
+            <span>Learner mode</span>
+            <span class="switch"></span>
+          </div>
+          <div class="setting-row">
+            <span>IELTS / TOEFL tips</span>
+            <span class="switch"></span>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- Feature cards -->
+<section class="features-section">
+  <h2>Built for English learners.</h2>
+  <p class="lead">Simpler than Grammarly. Friendlier for beginners. Private by design.</p>
+  <div class="cards">
+    <div class="card">
+      <div class="ic blue">📚</div>
+      <h3>Common learner mistakes</h3>
+      <p>Catches the typical errors that English learners make — articles, prepositions, verb tense, and more.</p>
+    </div>
+    <div class="card">
+      <div class="ic cyan">✨</div>
+      <h3>Style suggestions</h3>
+      <p>Make your writing clearer and more natural with gentle suggestions you can accept or ignore.</p>
+    </div>
+    <div class="card">
+      <div class="ic green">💡</div>
+      <h3>Writing explanations</h3>
+      <p>Every correction comes with a short, easy-to-read explanation so you actually learn the rule.</p>
+    </div>
+    <div class="card">
+      <div class="ic deep">🛡</div>
+      <h3>Privacy by design</h3>
+      <p>No servers. No tracking. Everything runs locally on your device — your words never leave your computer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="foot-brand">
+        <img src="48x48.png" alt="TypoGrammar Write"/>
+        <b>TypoGrammar Write</b>
+      </div>
+      <div class="foot-tag">"Write better. Learn better."</div>
+      <div class="foot-bullets">
+        <span><span class="ck">✓</span> 100% Offline</span>
+        <span><span class="ck">✓</span> Your data stays on your device</span>
+        <span><span class="ck">✓</span> Built for English learners</span>
+      </div>
+    </div>
+    <div>
+      <h5>Product</h5>
+      <ul><li>Features</li><li>How it works</li><li>Roadmap</li><li>Changelog</li></ul>
+    </div>
+    <div>
+      <h5>Learn</h5>
+      <ul><li>For beginners</li><li>IELTS writing</li><li>TOEFL writing</li><li>Grammar guides</li></ul>
+    </div>
+    <div>
+      <h5>Company</h5>
+      <ul><li>About</li><li>Privacy</li><li>Contact</li><li>Press kit</li></ul>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <div>© 2026 TypoGrammar. Made with care for English learners.</div>
+    <div class="badges">
+      <span>🛡 Offline-first</span>
+      <span>🔒 No tracking</span>
+      <span>💙 Open &amp; transparent</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

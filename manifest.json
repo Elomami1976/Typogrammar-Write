@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "TypoGrammar Write",
+  "version": "1.0.1",
+  "description": "Offline, privacy-first writing assistant for English learners. Grammar, spelling, and style help that runs entirely on your device.",
+  "author": "TypoGrammar",
+  "minimum_chrome_version": "100",
+
+  "icons": {
+    "16": "16x16.png",
+    "32": "32x32.png",
+    "48": "48x48.png",
+    "128": "128x128.png"
+  },
+
+  "action": {
+    "default_title": "TypoGrammar Write",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "16x16.png",
+      "32": "32x32.png",
+      "48": "48x48.png"
+    }
+  },
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "options_page": "options.html",
+
+  "permissions": ["storage"],
+
+  "optional_host_permissions": [
+    "https://api.languagetool.org/*",
+    "https://*.languagetool.org/*"
+  ],
+
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["dictionary.js", "rules.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["48x48.png", "32x32.png", "16x16.png"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
