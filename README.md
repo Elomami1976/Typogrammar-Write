@@ -27,8 +27,14 @@ TypoGrammar Write is a **Chrome browser extension** that checks your grammar, sp
 
 ## Screenshots
 
-<!-- Add screenshots here once available -->
-> _See `mockup.html` in this repo for the original UI design reference._
+<div align="center">
+
+| Toolbar Popup | Settings Page |
+|:---:|:---:|
+| ![Popup](screenshots/popup.png) | ![Options](screenshots/options.png) |
+| Quick stats, toggles & category controls | Full settings — mode, variety, engines & privacy |
+
+</div>
 
 ---
 
