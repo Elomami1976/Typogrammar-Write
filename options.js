@@ -38,6 +38,8 @@ async function load() {
   $('#cloudEndpoint').value = d.cloudEndpoint || DEFAULTS.cloudEndpoint;
   $('#cloudLanguage').value = d.cloudLanguage || DEFAULTS.cloudLanguage;
   reflectCloudUI(!!d.cloudCheck);
+
+  renderUserDict(d.userDictionary || []);
 }
 
 function reflectCloudUI(on) {
@@ -71,6 +73,7 @@ function reflectCloudUI(on) {
       <li>No accounts, no tracking, no analytics.</li>
       <li>Your settings are stored only on this browser.</li>`;
   }
+}
 
 async function patch(p) {
   const cur = await chrome.storage.local.get(null);
@@ -145,7 +148,66 @@ function bind() {
     testCloudConnection();
   });
   $('#cloudLanguage').addEventListener('change', e => patch({ cloudLanguage: e.target.value }));
+
+  // user dictionary
+  $('#dict-add').addEventListener('click', () => addDictWord());
+  $('#dict-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); addDictWord(); }
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.userDictionary) {
+      renderUserDict(changes.userDictionary.newValue || []);
+    }
+  });
 }
+
+function renderUserDict(list) {
+  const wrap = document.getElementById('dict-list');
+  const count = document.getElementById('dict-count');
+  if (!wrap || !count) return;
+  const safe = (Array.isArray(list) ? list : []).filter(Boolean).map(String);
+  if (!safe.length) {
+    wrap.innerHTML = '<small style="color:var(--muted)">No words yet. Words you add via the “+ Dictionary” button while writing will appear here.</small>';
+    count.textContent = '';
+    return;
+  }
+  wrap.innerHTML = safe.map(w => `<span class="chip">${escapeHtml(w)}<button data-w="${escapeAttr(w)}" title="Remove">×</button></span>`).join('');
+  count.textContent = `${safe.length} word${safe.length === 1 ? '' : 's'} in your personal dictionary.`;
+  wrap.querySelectorAll('.chip button').forEach(b => {
+    b.addEventListener('click', async () => {
+      const w = b.dataset.w;
+      const cur = await chrome.storage.local.get('userDictionary');
+      const arr = (Array.isArray(cur.userDictionary) ? cur.userDictionary : []).filter(x => x !== w);
+      await chrome.storage.local.set({ userDictionary: arr });
+      flash();
+    });
+  });
+}
+
+async function addDictWord() {
+  const input = document.getElementById('dict-input');
+  if (!input) return;
+  const raw = (input.value || '').trim().toLowerCase();
+  if (!raw) return;
+  // Only allow real word characters; reject obvious junk.
+  if (!/^[a-z][a-z'\-]{0,30}$/.test(raw)) {
+    input.style.borderColor = 'var(--danger)';
+    setTimeout(() => { input.style.borderColor = ''; }, 800);
+    return;
+  }
+  const cur = await chrome.storage.local.get('userDictionary');
+  const arr = Array.isArray(cur.userDictionary) ? cur.userDictionary.slice() : [];
+  if (!arr.includes(raw)) arr.push(raw);
+  arr.sort();
+  await chrome.storage.local.set({ userDictionary: arr });
+  input.value = '';
+  flash();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
 
 async function testCloudConnection() {
   const status = $('#cloud-status');

@@ -195,13 +195,16 @@
   }
 
   function positionWidget() {
-    if (!widget || !activeField) return;
-    const r = activeField.getBoundingClientRect();
-    if (r.width < 80 || r.height < 18) { widget.style.display = 'none'; return; }
+    // Pinned to a fixed viewport corner (bottom-right) so it does not jump
+    // around as the user types, the textarea grows, or the page scrolls.
+    if (!widget) return;
+    if (!activeField) { widget.style.display = 'none'; return; }
     widget.style.display = 'block';
-    const x = Math.min(window.innerWidth - 50, Math.max(0, r.right - 44));
-    const y = Math.min(window.innerHeight - 40, Math.max(0, r.bottom - 36));
-    widget.style.transform = `translate(${x}px, ${y}px)`;
+    widget.style.transform = '';
+    widget.style.right = '20px';
+    widget.style.bottom = '20px';
+    widget.style.top = 'auto';
+    widget.style.left = 'auto';
   }
 
   function renderUI() {
@@ -269,17 +272,14 @@
   }
 
   function positionPanel() {
-    if (!panel || !activeField) return;
-    const r = activeField.getBoundingClientRect();
-    const w = 340;
-    let x = r.right + 12;
-    let y = r.top;
-    if (x + w > window.innerWidth - 12) {
-      x = Math.max(12, r.left - w - 12);
-    }
-    const maxY = window.innerHeight - 120;
-    y = Math.min(Math.max(8, y), maxY);
-    panel.style.transform = `translate(${x}px, ${y}px)`;
+    // Anchored above the pinned pill in the bottom-right corner.
+    // Recomputed only on open / viewport resize, never on keystrokes.
+    if (!panel) return;
+    panel.style.transform = '';
+    panel.style.right = '20px';
+    panel.style.bottom = '70px';
+    panel.style.top = 'auto';
+    panel.style.left = 'auto';
   }
 
   function renderPanel() {
@@ -341,7 +341,8 @@
             ${s.warnOnly
               ? `<button class="tg-btn tg-btn-ghost tg-ignore">Got it</button>`
               : `<button class="tg-btn ${s.confidence==='low'?'tg-btn-soft':'tg-btn-success'} tg-accept">${s.confidence==='low'?'Apply':'Accept'}</button>
-                 <button class="tg-btn tg-btn-ghost tg-ignore">Ignore</button>`}
+                 <button class="tg-btn tg-btn-ghost tg-ignore">Ignore</button>
+                 ${s.canAddToDict ? `<button class="tg-btn tg-btn-ghost tg-add-dict" title="Always accept &quot;${escapeHtml(s.original)}&quot; as correctly spelled">+ Dictionary</button>` : ''}`}
           </div>
         </div>`).join('');
     } else {
@@ -360,7 +361,8 @@
             ${s.warnOnly
               ? `<button class="tg-btn tg-btn-ghost tg-ignore">Got it</button>`
               : `<button class="tg-btn ${s.confidence==='low'?'tg-btn-soft':'tg-btn-success'} tg-accept">${s.confidence==='low'?'✏️ Apply':'✓ Accept'}</button>
-                 <button class="tg-btn tg-btn-ghost tg-ignore">Ignore</button>`}
+                 <button class="tg-btn tg-btn-ghost tg-ignore">Ignore</button>
+                 ${s.canAddToDict ? `<button class="tg-btn tg-btn-ghost tg-add-dict" title="Always accept &quot;${escapeHtml(s.original)}&quot; as correctly spelled">+ Dictionary</button>` : ''}`}
           </div>
         </div>`).join('');
     }
@@ -370,6 +372,8 @@
       const acceptBtn = card.querySelector('.tg-accept');
       if (acceptBtn) acceptBtn.addEventListener('click', () => acceptOne(i));
       card.querySelector('.tg-ignore').addEventListener('click', () => ignoreOne(i));
+      const addBtn = card.querySelector('.tg-add-dict');
+      if (addBtn) addBtn.addEventListener('click', () => addToDictionary(i));
       card.addEventListener('mouseenter', () => highlightOverlay(i, true));
       card.addEventListener('mouseleave', () => highlightOverlay(i, false));
     });
@@ -404,6 +408,18 @@
   function ignoreOne(i) {
     const sug = lastResults[i];
     if (!sug) return;
+    SESSION_IGNORED.add(sug.ruleId + '::' + sug.original.toLowerCase());
+    recheckActive();
+  }
+
+  function addToDictionary(i) {
+    const sug = lastResults[i];
+    if (!sug || !sug.original) return;
+    if (window.TGDict && typeof window.TGDict.addUserWord === 'function') {
+      window.TGDict.addUserWord(sug.original.toLowerCase());
+    }
+    // Also session-ignore so re-check immediately drops this card without
+    // waiting for storage round-trip.
     SESSION_IGNORED.add(sug.ruleId + '::' + sug.original.toLowerCase());
     recheckActive();
   }
@@ -527,6 +543,11 @@
     debounceRecheck();
   }
   function onScrollOrResize() {
+    // Widget and panel are pinned to viewport corner — no need to reposition
+    // on scroll. Only the overlay (textarea underlines) needs to follow scroll.
+    renderOverlay();
+  }
+  function onViewportResize() {
     positionWidget();
     if (panel && panel.classList.contains('tg-open')) positionPanel();
     renderOverlay();
@@ -543,9 +564,16 @@
   document.addEventListener('input', onInput, true);
   document.addEventListener('keyup', (e) => { if (e.target === activeField) debounceRecheck(); }, true);
   window.addEventListener('scroll', onScrollOrResize, true);
-  window.addEventListener('resize', onScrollOrResize);
+  window.addEventListener('resize', onViewportResize);
   document.addEventListener('mousedown', onClickOutside, true);
 
   // -------- bootstrap --------
   loadSettings().then((s) => { SETTINGS = s; recheckActive(); });
+
+  // The offline dictionary loads its big wordlist lazily. As soon as it's ready,
+  // re-check the active field so any spelling errors that were silently held back
+  // during warmup get surfaced immediately (no extra keystroke needed).
+  if (window.TGDict && typeof window.TGDict.onReady === 'function') {
+    window.TGDict.onReady(() => { if (activeField) recheckActive(); });
+  }
 })();

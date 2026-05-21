@@ -87,6 +87,16 @@
   .btn:hover{border-color:var(--secondary)}
   .btn-danger{color:var(--danger); border-color:#FECACA;}
   .btn-danger:hover{background:#FEF2F2}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--bg); border:1px solid var(--border); border-radius:999px;
+    padding:4px 4px 4px 12px; font-size:12px; color:var(--primary); font-weight:600;
+  }
+  .chip button{
+    border:none; background:transparent; cursor:pointer; color:var(--muted);
+    font-size:14px; line-height:1; padding:2px 6px; border-radius:999px;
+  }
+  .chip button:hover{background:#FEE2E2; color:var(--danger);}
   .saved{
     position:fixed; bottom:24px; right:24px;
     background:var(--success); color:#fff; padding:10px 18px;
@@ -112,7 +122,7 @@
     <img src="48x48.png" alt="" />
     <div>
       <h1>TypoGrammar <span>Write</span></h1>
-      <div class="tag">Settings · v1.0.0</div>
+      <div class="tag">Settings · v1.2.0</div>
     </div>
     <span class="badge" id="mode-badge">● 100% Offline</span>
   </div>
@@ -205,6 +215,18 @@
   </div>
 
   <div class="card">
+    <h2>My personal dictionary</h2>
+    <p class="lead">Words you add here will never be flagged as misspelled. Add names, brands, technical terms, or any word the spellchecker keeps complaining about.</p>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input type="text" id="dict-input" placeholder="Type a word and press Enter or Add"
+        style="flex:1; padding:9px 12px; border:1px solid var(--border); border-radius:8px; font-family:inherit; font-size:13px;" />
+      <button class="btn" id="dict-add">Add</button>
+    </div>
+    <div id="dict-list" style="display:flex; flex-wrap:wrap; gap:6px; min-height:24px;"></div>
+    <small id="dict-count" style="display:block; margin-top:10px; color:var(--muted);"></small>
+  </div>
+
+  <div class="card">
     <h2>Manage data</h2>
     <p class="lead">Reset stats or restore default settings.</p>
     <div class="actions">
@@ -221,7 +243,7 @@
        · 
       <a href="https://typogrammar.com/privacy-policy" target="_blank" rel="noopener">Privacy policy</a>
        · 
-      v1.0.0
+      v1.2.0
     </small>
   </footer>
 </div>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TypoGrammar Write",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "description": "Offline, privacy-first writing assistant for English learners. Grammar, spelling, and style help that runs entirely on your device.",
   "author": "TypoGrammar",
   "minimum_chrome_version": "100",
@@ -48,7 +48,7 @@
 
   "web_accessible_resources": [
     {
-      "resources": ["48x48.png", "32x32.png", "16x16.png"],
+      "resources": ["48x48.png", "32x32.png", "16x16.png", "dictionary-words.txt"],
       "matches": ["<all_urls>"]
     }
   ]

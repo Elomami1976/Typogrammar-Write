@@ -1,284 +1,202 @@
 // TypoGrammar Write — offline dictionary spellcheck
-// Embeds a list of ~3500 common English words. Words not on the list (and longer than 3
-// characters, lowercase, non-numeric) get flagged with a closest-match suggestion via
-// Levenshtein distance ≤ 2.
 //
-// Exposed as window.TGDict with .has(word), .check(text, opts), .suggest(word).
+// Strategy:
+//  - Ship a comprehensive ~370k English word list as a separate text file
+//    (dictionary-words.txt). Loaded lazily on first use via chrome.runtime.getURL,
+//    so it never blocks page load and never loads on pages without editable fields.
+//  - Until the big list is loaded, has() returns true for every word, so we never
+//    flag real English as misspelled while we're warming up.
+//  - A small frequency-curated "always-known" list is embedded so even before the
+//    big list arrives, common words are recognized for morphology fallbacks.
+//  - User-added words (from "Add to dictionary") are merged in and persist via
+//    chrome.storage.local.userDictionary.
+//
+// Exposed as window.TGDict with .has(word), .check(text, opts), .suggest(word),
+// .addUserWord(word), .removeUserWord(word), .ready (Promise).
 
 (function (root) {
   'use strict';
 
-  // Compact common-words list. Includes contractions and inflected forms (s, ed, ing).
-  // Source: blended from common-word frequency lists, expanded with inflections.
-  const RAW = [
-    // articles, pronouns, common verbs, prepositions, conjunctions
-    "a","an","the","and","or","but","nor","so","yet","for","because","if","unless","until",
-    "while","when","where","why","how","what","which","who","whom","whose","that","this",
-    "these","those","there","here","then","than","i","me","my","mine","myself","you","your",
-    "yours","yourself","yourselves","he","him","his","himself","she","her","hers","herself",
-    "it","its","itself","we","us","our","ours","ourselves","they","them","their","theirs",
-    "themselves","am","is","are","was","were","be","been","being","do","does","did","done",
-    "doing","have","has","had","having","will","would","shall","should","can","could","may",
-    "might","must","ought","of","to","in","on","at","by","with","without","from","into",
-    "onto","upon","over","under","above","below","across","through","between","among",
-    "around","near","far","behind","ahead","before","after","during","since","about","against",
-    "along","beside","beyond","inside","outside","throughout","within","besides","despite",
-    "except","like","unlike","off","out","up","down","not","no","yes","ok","okay","very",
-    "really","just","also","too","still","already","ever","never","always","often","sometimes",
-    "usually","rarely","seldom","once","twice","again","soon","later","early","late","first",
-    "second","third","fourth","fifth","next","last","other","another","each","every","all",
-    "any","some","none","most","many","much","more","less","fewer","several","few","little",
-    "plenty","enough","both","either","neither","such","same","different","new","old","young",
-    "good","bad","great","poor","nice","fine","best","worst","better","worse","big","small",
-    "large","tiny","huge","long","short","tall","high","low","wide","narrow","deep","shallow",
-    "fast","slow","quick","easy","hard","difficult","simple","complex","important","useful",
-    "useless","strong","weak","heavy","light","cold","hot","warm","cool","wet","dry","clean",
-    "dirty","empty","full","open","closed","right","wrong","true","false","real","fake",
-    "free","busy","ready","sure","certain","clear","obvious","strange","weird","funny",
-    "happy","sad","angry","tired","sleepy","hungry","thirsty","sick","ill","well","healthy",
-    "safe","dangerous","beautiful","ugly","cute","pretty","handsome","smart","clever",
-    "stupid","crazy","kind","mean","rude","polite","fair","unfair","honest","brave","shy",
-    "rich","wealthy","poor","cheap","expensive",
-    // numbers + time
-    "zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven",
-    "twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen",
-    "twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety","hundred",
-    "thousand","million","billion","trillion","dozen","half","quarter",
-    "today","tomorrow","yesterday","tonight","morning","afternoon","evening","night","noon",
-    "midnight","day","days","week","weeks","weekend","weekday","month","months","year","years",
-    "decade","century","hour","hours","minute","minutes","second","seconds","time","times",
-    "moment","moments","monday","tuesday","wednesday","thursday","friday","saturday","sunday",
-    "january","february","march","april","may","june","july","august","september","october",
-    "november","december","spring","summer","autumn","fall","winter","season","seasons",
-    // common nouns
-    "person","people","man","men","woman","women","boy","boys","girl","girls","child","children",
-    "kid","kids","baby","babies","family","families","parent","parents","mother","mom","mum",
-    "father","dad","brother","sister","son","daughter","wife","husband","friend","friends",
-    "neighbor","neighbour","colleague","boss","teacher","student","doctor","nurse","driver",
-    "writer","author","artist","singer","actor","actress","worker","manager","engineer",
-    "developer","designer","scientist","officer","police","soldier","customer","client",
-    "user","reader","speaker","leader","player","team","group","class","crowd","audience",
-    "company","business","office","store","shop","mall","market","factory","school","university",
-    "college","hospital","library","museum","theater","cinema","park","garden","yard","street",
-    "road","avenue","city","town","village","country","state","nation","world","earth","planet",
-    "moon","sun","star","sky","cloud","rain","snow","wind","storm","weather","temperature",
-    "house","home","apartment","room","bedroom","kitchen","bathroom","living","door","window",
-    "wall","floor","ceiling","roof","stairs","table","chair","desk","bed","sofa","couch",
-    "car","cars","bus","train","plane","airplane","ship","boat","bike","bicycle","truck",
-    "vehicle","road","traffic","engine","wheel","wheels","fuel","gas","gasoline","battery",
-    "phone","mobile","laptop","computer","keyboard","mouse","screen","monitor","camera",
-    "tv","television","radio","speaker","headphone","headphones","watch","clock","game",
-    "games","toy","toys","ball","music","song","movie","film","video","photo","picture",
-    "book","books","page","pages","chapter","story","stories","novel","article","note",
-    "notes","letter","letters","email","emails","message","messages","text","texts","word",
-    "words","sentence","paragraph","question","questions","answer","answers","problem",
-    "problems","solution","solutions","idea","ideas","plan","plans","goal","goals","dream",
-    "dreams","hope","hopes","fear","fears","love","life","death","health","disease",
-    "money","cash","price","cost","budget","income","salary","tax","loan","bank","account",
-    "credit","debit","card","food","drink","water","milk","juice","tea","coffee","beer",
-    "wine","bread","rice","pasta","pizza","burger","sandwich","salad","soup","fruit",
-    "vegetable","apple","banana","orange","tomato","potato","onion","carrot","meat","chicken",
-    "beef","pork","fish","egg","eggs","cheese","butter","sugar","salt","pepper","oil","sauce",
-    "color","colors","colour","colours","red","blue","green","yellow","black","white","gray",
-    "grey","brown","pink","purple","orange","gold","silver",
-    "head","face","eye","eyes","ear","ears","nose","mouth","tooth","teeth","tongue","hair",
-    "neck","shoulder","arm","arms","hand","hands","finger","leg","legs","foot","feet","heart",
-    "brain","skin","bone","blood","body","stomach","back","chest",
-    "dog","dogs","cat","cats","bird","birds","fish","horse","cow","pig","sheep","mouse","rat",
-    "rabbit","wolf","fox","bear","lion","tiger","monkey","elephant","snake","frog","insect",
-    "tree","trees","flower","plant","grass","leaf","leaves","forest","river","lake","sea",
-    "ocean","beach","mountain","hill","valley","field","stone","rock","sand","fire","ice",
-    // common verbs + inflections
-    "go","goes","going","went","gone","come","comes","coming","came","get","gets","getting","got",
-    "gotten","make","makes","making","made","take","takes","taking","took","taken","give","gives",
-    "giving","gave","given","find","finds","finding","found","know","knows","knowing","knew","known",
-    "think","thinks","thinking","thought","say","says","saying","said","tell","tells","telling","told",
-    "see","sees","seeing","saw","seen","look","looks","looking","looked","watch","watches","watching",
-    "watched","feel","feels","feeling","felt","try","tries","trying","tried","want","wants","wanting",
-    "wanted","need","needs","needing","needed","like","likes","liking","liked","love","loves","loving",
-    "loved","hate","hates","hating","hated","work","works","working","worked","play","plays","playing",
-    "played","run","runs","running","ran","walk","walks","walking","walked","talk","talks","talking",
-    "talked","speak","speaks","speaking","spoke","spoken","read","reads","reading","write","writes",
-    "writing","wrote","written","listen","listens","listening","listened","hear","hears","hearing",
-    "heard","eat","eats","eating","ate","eaten","drink","drinks","drinking","drank","drunk","sleep",
-    "sleeps","sleeping","slept","wake","wakes","waking","woke","woken","sit","sits","sitting","sat",
-    "stand","stands","standing","stood","lie","lies","lying","lay","lain","stay","stays","staying",
-    "stayed","leave","leaves","leaving","left","arrive","arrives","arriving","arrived","start","starts",
-    "starting","started","stop","stops","stopping","stopped","begin","begins","beginning","began","begun",
-    "end","ends","ending","ended","finish","finishes","finishing","finished","continue","continues",
-    "continuing","continued","wait","waits","waiting","waited","help","helps","helping","helped","ask",
-    "asks","asking","asked","answer","answers","answering","answered","call","calls","calling","called",
-    "send","sends","sending","sent","receive","receives","receiving","received","buy","buys","buying",
-    "bought","sell","sells","selling","sold","pay","pays","paying","paid","spend","spends","spending",
-    "spent","save","saves","saving","saved","keep","keeps","keeping","kept","lose","loses","losing","lost",
-    "win","wins","winning","won","beat","beats","beating","beaten","carry","carries","carrying","carried",
-    "bring","brings","bringing","brought","catch","catches","catching","caught","throw","throws",
-    "throwing","threw","thrown","push","pushes","pushing","pushed","pull","pulls","pulling","pulled",
-    "open","opens","opening","opened","close","closes","closing","closed","cut","cuts","cutting","break",
-    "breaks","breaking","broke","broken","build","builds","building","built","fix","fixes","fixing","fixed",
-    "create","creates","creating","created","change","changes","changing","changed","remove","removes",
-    "removing","removed","add","adds","adding","added","include","includes","including","included","use",
-    "uses","using","used","try","trying","tried","prove","proves","proving","proved","show","shows",
-    "showing","showed","shown","share","shares","sharing","shared","check","checks","checking","checked",
-    "test","tests","testing","tested","follow","follows","following","followed","lead","leads","leading",
-    "led","teach","teaches","teaching","taught","learn","learns","learning","learned","learnt","study",
-    "studies","studying","studied","practice","practises","practising","practiced","train","trains",
-    "training","trained","grow","grows","growing","grew","grown","develop","develops","developing",
-    "developed","improve","improves","improving","improved","increase","increases","increasing","increased",
-    "decrease","decreases","decreasing","decreased","reduce","reduces","reducing","reduced","cause",
-    "causes","causing","caused","affect","affects","affecting","affected","effect","effects","mean",
-    "means","meaning","meant","matter","matters","mattered","seem","seems","seeming","seemed","appear",
-    "appears","appearing","appeared","happen","happens","happening","happened","occur","occurs",
-    "occurring","occurred","exist","exists","existing","existed","remain","remains","remaining","remained",
-    "become","becomes","becoming","became","turn","turns","turning","turned","move","moves","moving",
-    "moved","drive","drives","driving","drove","driven","fly","flies","flying","flew","flown","jump",
-    "jumps","jumping","jumped","ride","rides","riding","rode","ridden","swim","swims","swimming","swam",
-    "swum","dance","dances","dancing","danced","sing","sings","singing","sang","sung","wear","wears",
-    "wearing","wore","worn","wash","washes","washing","washed","cook","cooks","cooking","cooked",
-    "clean","cleans","cleaning","cleaned","draw","draws","drawing","drew","drawn","paint","paints",
-    "painting","painted","plant","plants","planting","planted",
-    // tech / modern words
-    "internet","website","site","sites","page","link","links","email","login","logout","signup","signin",
-    "password","username","account","accounts","app","apps","application","software","hardware","device",
-    "devices","data","database","file","files","folder","folders","backup","upload","uploaded","download",
-    "downloaded","install","installed","installation","update","updates","updated","upgrade","version",
-    "browser","chrome","firefox","safari","edge","extension","extensions","plugin","plugins","feature",
-    "features","function","functions","setting","settings","option","options","button","buttons","menu",
-    "icon","icons","image","images","photo","photos","video","videos","audio","music","podcast",
-    "stream","streaming","online","offline","privacy","secure","security","encrypted","encryption",
-    "server","client","cloud","local","remote","sync","syncing","tracking","analytics","cookie","cookies",
-    // misc useful
-    "yes","no","maybe","perhaps","please","thanks","thank","welcome","sorry","excuse","hello","hi",
-    "hey","goodbye","bye","ok","okay","sure","right","wrong","exactly","almost","nearly","probably",
-    "definitely","absolutely","completely","totally","entirely","mainly","mostly","partly","barely",
-    "hardly","quite","rather","fairly","pretty","extremely","incredibly","relatively","approximately",
-    "exactly","specifically","generally","typically","normally","actually","basically","essentially",
-    "literally","obviously","clearly","apparently","supposedly","reportedly","allegedly","officially",
-    "personally","frankly","honestly","truly","really","seriously","accurately","carefully","quickly",
-    "slowly","easily","hardly","barely","clearly","loudly","quietly","gently","strongly","heavily",
-    "lightly","badly","poorly","greatly","highly","deeply","fully","partially","completely","totally",
-    "above","below","behind","beneath","beside","beyond","between","beneath","through","throughout",
-    "across","along","amid","among","despite","during","except","inside","outside","regarding","toward",
-    "towards","via","versus","without",
-    // common business/professional words
-    "project","projects","task","tasks","deadline","meeting","meetings","schedule","calendar","report",
-    "reports","review","reviews","feedback","update","updates","status","priority","resource","resources",
-    "team","teams","leader","leadership","strategy","strategic","goal","goals","objective","objectives",
-    "result","results","outcome","outcomes","performance","quality","standard","standards","process",
-    "processes","procedure","procedures","policy","policies","rule","rules","regulation","regulations",
-    "compliance","contract","contracts","agreement","agreements","proposal","proposals","budget","budgets",
-    "expense","expenses","revenue","profit","loss","investment","investments","investor","investors",
-    "stakeholder","stakeholders","partner","partners","partnership","partnerships","collaboration",
-    "communication","conversation","discussion","negotiation","decision","decisions","approval","rejection",
-    "presentation","conference","interview","application","applications","candidate","candidates","resume",
-    "experience","skill","skills","ability","abilities","qualification","qualifications","certificate",
-    "certificates","degree","degrees","training","education","knowledge","expertise","specialty",
-    "industry","industries","market","markets","customer","customers","client","clients","service",
-    "services","product","products","quality","quantity","price","prices","cost","costs","value",
-    "values","benefit","benefits","advantage","advantages","disadvantage","disadvantages","risk","risks",
-    "opportunity","opportunities","challenge","challenges","issue","issues","conflict","resolution",
-    // extra useful inflections / forms
-    "won't","can't","don't","doesn't","didn't","isn't","aren't","wasn't","weren't","haven't","hasn't",
-    "hadn't","wouldn't","couldn't","shouldn't","mustn't","needn't","i'm","i've","i'll","i'd","you're",
-    "you've","you'll","you'd","he's","he'll","he'd","she's","she'll","she'd","it's","it'll","we're",
-    "we've","we'll","we'd","they're","they've","they'll","they'd","that's","there's","here's","what's",
-    "where's","when's","who's","how's","let's"
+  // Tiny baseline list — always available synchronously even before the big
+  // wordlist is fetched. Kept short on purpose; the big list is the source of truth.
+  const BASELINE = [
+    "a","an","the","and","or","but","nor","so","yet","for","because","if","when","while",
+    "as","of","to","in","on","at","by","with","from","into","onto","over","under","about",
+    "is","am","are","was","were","be","been","being","do","does","did","done","doing",
+    "have","has","had","having","will","would","shall","should","can","could","may","might",
+    "must","i","me","my","mine","you","your","yours","he","him","his","she","her","hers",
+    "it","its","we","us","our","ours","they","them","their","theirs","this","that","these",
+    "those","there","here","then","than","not","no","yes","ok","okay","very","just","also",
+    "too","still","again","ever","never","always","often","sometimes","one","two","three",
+    "four","five","six","seven","eight","nine","ten","first","last","next","other","some",
+    "any","all","most","more","less","many","much","few","several","each","every","both",
+    "either","neither","good","bad","new","old","big","small","long","short","high","low",
+    "right","wrong","true","false","real","same","different","easy","hard","fast","slow"
   ];
 
-  // Build set
-  const SET = new Set();
-  for (const w of RAW) SET.add(w.toLowerCase());
+  const SET = new Set();        // big dictionary, lazily filled
+  const USER_SET = new Set();   // user-added words
+  const COMMON = new Set();     // BASELINE + common words for ranking suggestions
+  for (const w of BASELINE) { SET.add(w); COMMON.add(w); }
+  // Extra "very common" words used purely as tiebreakers when ranking suggestions
+  // so we prefer "school" over "chol", "people" over "peole", etc.
+  const COMMON_EXTRA = [
+    "school","schools","people","person","place","places","time","times","year","years",
+    "day","days","week","weeks","month","months","life","world","house","home","family",
+    "friend","friends","child","children","man","men","woman","women","boy","girl",
+    "thing","things","work","works","word","words","name","names","number","numbers",
+    "book","books","story","stories","car","cars","city","cities","country","countries",
+    "water","food","money","love","help","make","made","take","took","taken","give",
+    "gave","given","know","knew","known","think","thought","find","found","want","wanted",
+    "need","needed","like","liked","look","looked","come","came","go","goes","went","gone",
+    "say","said","tell","told","ask","asked","feel","felt","try","tried","leave","left",
+    "call","called","use","used","walk","walked","run","ran","read","write","wrote","write",
+    "hear","heard","see","saw","seen","play","played","start","started","stop","stopped",
+    "school","teacher","teachers","student","students","class","classes","learn","learned",
+    "english","language","languages","computer","computers","phone","phones","internet",
+    "today","tomorrow","yesterday","morning","evening","night","please","thanks","thank",
+    "hello","because","before","after","again","always","never","sometimes","really",
+    "every","everyone","everything","something","someone","anything","anyone","nothing",
+    "nobody","another","together","without","through","around","between","behind",
+    "important","beautiful","different","interesting","wonderful","possible","probably"
+  ];
+  for (const w of COMMON_EXTRA) COMMON.add(w);
 
+  let bigLoaded = false;
+  let bigLoadStarted = false;
+  let readyResolve;
+  const ready = new Promise((res) => { readyResolve = res; });
+  const onReadyCbs = [];
+
+  function onReady(cb) {
+    if (typeof cb !== 'function') return;
+    if (bigLoaded) { try { cb(); } catch (e) {} return; }
+    onReadyCbs.push(cb);
+  }
+
+  // ---- big wordlist loader ----
+  function startLoad() {
+    if (bigLoadStarted) return;
+    bigLoadStarted = true;
+
+    // Try to fetch the bundled wordlist from the extension URL.
+    let url = '';
+    try { url = chrome.runtime.getURL('dictionary-words.txt'); } catch (e) {}
+    if (!url) { readyResolve(); return; }
+
+    fetch(url).then((r) => r.ok ? r.text() : '').then((txt) => {
+      if (txt) {
+        let i = 0, n = txt.length;
+        while (i < n) {
+          let j = i;
+          while (j < n && txt.charCodeAt(j) !== 10 && txt.charCodeAt(j) !== 13) j++;
+          if (j > i) SET.add(txt.slice(i, j));
+          while (j < n && (txt.charCodeAt(j) === 10 || txt.charCodeAt(j) === 13)) j++;
+          i = j;
+        }
+        bigLoaded = true;
+      }
+      readyResolve();
+      // Notify any listeners (e.g. content script) so they can re-check now
+      // that the full dictionary is available.
+      for (const cb of onReadyCbs.splice(0)) { try { cb(); } catch (e) {} }
+    }).catch(() => { readyResolve(); });
+  }
+
+  // ---- user dictionary loader (from chrome.storage.local) ----
+  function loadUserDict() {
+    try {
+      chrome.storage.local.get('userDictionary', (data) => {
+        const list = (data && data.userDictionary) || [];
+        for (const w of list) if (typeof w === 'string') USER_SET.add(w.toLowerCase());
+      });
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== 'local' || !changes.userDictionary) return;
+        USER_SET.clear();
+        const list = (changes.userDictionary.newValue) || [];
+        for (const w of list) if (typeof w === 'string') USER_SET.add(w.toLowerCase());
+      });
+    } catch (e) {}
+  }
+  loadUserDict();
+
+  function addUserWord(word) {
+    if (!word) return;
+    const w = String(word).toLowerCase();
+    USER_SET.add(w);
+    try {
+      chrome.storage.local.get('userDictionary', (data) => {
+        const arr = (data && Array.isArray(data.userDictionary)) ? data.userDictionary.slice() : [];
+        if (!arr.includes(w)) arr.push(w);
+        chrome.storage.local.set({ userDictionary: arr });
+      });
+    } catch (e) {}
+  }
+  function removeUserWord(word) {
+    const w = String(word || '').toLowerCase();
+    USER_SET.delete(w);
+    try {
+      chrome.storage.local.get('userDictionary', (data) => {
+        const arr = ((data && Array.isArray(data.userDictionary)) ? data.userDictionary : []).filter(x => x !== w);
+        chrome.storage.local.set({ userDictionary: arr });
+      });
+    } catch (e) {}
+  }
+
+  // ---- core dictionary logic ----
   function has(word) {
     if (!word) return true;
     const w = word.toLowerCase();
+    if (USER_SET.has(w)) return true;
     if (SET.has(w)) return true;
+    // While the big list is still loading, never flag anything.
+    if (!bigLoaded) return true;
     return hasMorph(w);
   }
 
-  // Check if `w` is a known inflection of a base word in SET.
-  // Handles: -s, -es, -ed, -ied, -d, -ing, -ying, -er, -est, -ier, -iest,
-  //          -ly, -ily, doubled-consonant -ed/-ing/-er/-est, and possessive 's.
+  // Morphology fallback (covers rare forms not in the list).
   function hasMorph(w) {
     if (w.length < 4) return false;
     const tries = new Set();
     const add = (s) => { if (s && s.length >= 2) tries.add(s); };
-
-    // possessive
     if (w.endsWith("'s")) add(w.slice(0, -2));
-
-    // simple plurals / 3rd-person singular
     if (w.endsWith('s')) {
-      add(w.slice(0, -1));                 // dogs -> dog, runs -> run
+      add(w.slice(0, -1));
       if (w.endsWith('es')) {
-        add(w.slice(0, -2));               // boxes -> box
-        if (w.endsWith('ies')) add(w.slice(0, -3) + 'y'); // tries -> try
+        add(w.slice(0, -2));
+        if (w.endsWith('ies')) add(w.slice(0, -3) + 'y');
       }
     }
-    // past tense / participle
     if (w.endsWith('ed')) {
-      add(w.slice(0, -2));                 // worked -> work
-      add(w.slice(0, -1));                 // liked -> like
-      if (w.endsWith('ied')) add(w.slice(0, -3) + 'y'); // tried -> try
-      // doubled consonant: stopped -> stop
-      if (w.length >= 5 && w[w.length - 3] === w[w.length - 4]) {
-        add(w.slice(0, -3));
-      }
+      add(w.slice(0, -2));
+      add(w.slice(0, -1));
+      if (w.endsWith('ied')) add(w.slice(0, -3) + 'y');
+      if (w.length >= 5 && w[w.length - 3] === w[w.length - 4]) add(w.slice(0, -3));
     }
-    // -ing
     if (w.endsWith('ing')) {
-      add(w.slice(0, -3));                 // working -> work
-      add(w.slice(0, -3) + 'e');           // making -> make
-      if (w.endsWith('ying')) add(w.slice(0, -4) + 'ie'); // dying -> die (rare)
-      // doubled consonant: running -> run
-      if (w.length >= 6 && w[w.length - 4] === w[w.length - 5]) {
-        add(w.slice(0, -4));
-      }
+      add(w.slice(0, -3));
+      add(w.slice(0, -3) + 'e');
+      if (w.length >= 6 && w[w.length - 4] === w[w.length - 5]) add(w.slice(0, -4));
     }
-    // comparative -er / superlative -est
-    if (w.endsWith('er')) {
-      add(w.slice(0, -2));                 // smaller -> small
-      add(w.slice(0, -1));                 // larger -> large
-      if (w.length >= 5 && w[w.length - 3] === w[w.length - 4]) {
-        add(w.slice(0, -3));               // bigger -> big
-      }
-    }
-    if (w.endsWith('est')) {
-      add(w.slice(0, -3));                 // smallest -> small
-      add(w.slice(0, -2));                 // largest -> large
-      if (w.length >= 6 && w[w.length - 4] === w[w.length - 5]) {
-        add(w.slice(0, -4));               // biggest -> big
-      }
-    }
-    // -ier / -iest from -y stems
-    if (w.endsWith('ier')) add(w.slice(0, -3) + 'y');   // easier -> easy
-    if (w.endsWith('iest')) add(w.slice(0, -4) + 'y');  // easiest -> easy
-
-    // -ly / -ily adverbs
-    if (w.endsWith('ly')) {
-      add(w.slice(0, -2));                 // quickly -> quick
-      add(w.slice(0, -2) + 'e');           // surely -> sure (already in set, but safe)
-    }
-    if (w.endsWith('ily')) add(w.slice(0, -3) + 'y');   // happily -> happy
-
-    // -ness, -less, -ful, -able, -ible, -ment, -tion, -sion (very common derivations)
+    if (w.endsWith('ly')) { add(w.slice(0, -2)); add(w.slice(0, -2) + 'e'); }
+    if (w.endsWith('ily')) add(w.slice(0, -3) + 'y');
     if (w.endsWith('ness')) add(w.slice(0, -4));
     if (w.endsWith('less')) add(w.slice(0, -4));
     if (w.endsWith('ful')) add(w.slice(0, -3));
-    if (w.endsWith('able')) add(w.slice(0, -4));
-    if (w.endsWith('ible')) add(w.slice(0, -4));
-    if (w.endsWith('ment')) add(w.slice(0, -4));
-
-    for (const t of tries) if (SET.has(t)) return true;
+    for (const t of tries) if (USER_SET.has(t) || SET.has(t)) return true;
     return false;
   }
 
-  // Levenshtein distance (limited at maxDist for speed)
+  // Damerau-Levenshtein distance, capped at maxDist.
+  // Counts adjacent transpositions (e.g. "yaer" <-> "year") as a single edit,
+  // which matches how people actually mistype.
   function lev(a, b, maxDist) {
     if (a === b) return 0;
     const al = a.length, bl = b.length;
     if (Math.abs(al - bl) > maxDist) return maxDist + 1;
     if (!al) return bl; if (!bl) return al;
+    // Need rows i-2, i-1, i for transposition check.
+    let prev2 = null;
     let prev = new Array(bl + 1);
     let curr = new Array(bl + 1);
     for (let j = 0; j <= bl; j++) prev[j] = j;
@@ -287,75 +205,172 @@
       let rowMin = curr[0];
       for (let j = 1; j <= bl; j++) {
         const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
-        curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
-        if (curr[j] < rowMin) rowMin = curr[j];
+        let v = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+        if (
+          i > 1 && j > 1 && prev2 &&
+          a.charCodeAt(i - 1) === b.charCodeAt(j - 2) &&
+          a.charCodeAt(i - 2) === b.charCodeAt(j - 1)
+        ) {
+          v = Math.min(v, prev2[j - 2] + 1);
+        }
+        curr[j] = v;
+        if (v < rowMin) rowMin = v;
       }
       if (rowMin > maxDist) return maxDist + 1;
-      [prev, curr] = [curr, prev];
+      prev2 = prev;
+      prev = curr;
+      curr = new Array(bl + 1);
     }
     return prev[bl];
   }
 
+  // Suggest closest word. Uses prefix-letter pre-filter for speed on the big set,
+  // then ranks candidates by a composite score so common words and same-first-letter
+  // matches are preferred over odd 1-edit deletions of leading letters
+  // (e.g. "schol" -> "school", not "chol").
   function suggest(word, maxDist) {
     maxDist = maxDist || 2;
     word = word.toLowerCase();
-    let best = null, bestD = maxDist + 1;
-    for (const cand of SET) {
-      if (Math.abs(cand.length - word.length) > maxDist) continue;
+    if (USER_SET.has(word) || SET.has(word)) return null;
+    const wL = word.length;
+    const firstA = word.charCodeAt(0);
+    const firstB = wL > 1 ? word.charCodeAt(1) : -1;
+
+    // Score: lower is better.
+    //   distance * 100  (primary)
+    //   + 30 if first letter doesn't match (penalize beheaded words)
+    //   + 15 if length is shorter than the typo (people add letters, rarely delete one whole)
+    //   + |lenDiff| * 4
+    //   - 8 if candidate is in COMMON (frequency hint)
+    let best = null, bestScore = Infinity, bestD = maxDist + 1;
+
+    const visit = (cand) => {
+      if (Math.abs(cand.length - wL) > maxDist) return;
+      const c0 = cand.charCodeAt(0);
+      // Prefilter: same first letter, OR transposition (cand[1] === firstA),
+      // OR same second letter (cand[0] === firstB) for single missing-first-char typos.
+      if (c0 !== firstA && cand.charCodeAt(1) !== firstA && c0 !== firstB) return;
       const d = lev(word, cand, maxDist);
-      if (d < bestD) { bestD = d; best = cand; if (d === 0) break; }
-    }
+      if (d > maxDist) return;
+      let score = d * 100;
+      if (c0 !== firstA) score += 30;
+      if (cand.length < wL) score += 15;
+      score += Math.abs(cand.length - wL) * 4;
+      if (COMMON.has(cand)) score -= 8;
+      if (USER_SET.has(cand)) score -= 12;
+      if (score < bestScore) { bestScore = score; best = cand; bestD = d; }
+    };
+
+    for (const cand of USER_SET) visit(cand);
+    for (const cand of SET) visit(cand);
     return best && bestD <= maxDist ? best : null;
   }
 
-  // Skip patterns: URLs, emails, file names, code, hashtags, mentions
+  // Skip patterns: URLs, emails, hashtags, mentions, anything containing a digit.
   const SKIP_RE = /(https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+|#\w+|@\w+|\b\w*\d\w*\b)/gi;
+
+  // English contractions are correctly-spelled words; never flag them.
+  const CONTRACTIONS = new Set([
+    "don't","doesn't","didn't","isn't","aren't","wasn't","weren't",
+    "haven't","hasn't","hadn't","won't","wouldn't","shouldn't","couldn't",
+    "can't","cannot","mustn't","mightn't","shan't","needn't","daren't",
+    "i'm","i've","i'd","i'll",
+    "you're","you've","you'd","you'll",
+    "he's","he'd","he'll",
+    "she's","she'd","she'll",
+    "it's","it'd","it'll",
+    "we're","we've","we'd","we'll",
+    "they're","they've","they'd","they'll",
+    "that's","that'd","that'll",
+    "there's","there'd","there'll","there're",
+    "here's",
+    "what's","what'd","what'll","what're","what've",
+    "where's","where'd","where'll",
+    "when's","when'd",
+    "who's","who'd","who'll","who've",
+    "why's","why'd",
+    "how's","how'd","how'll",
+    "let's","o'clock","y'all","ma'am",
+    "ain't","gonna","wanna","gotta","kinda","sorta"
+  ]);
 
   function check(text, opts) {
     if (!text) return [];
+    // Kick off lazy load on first real use.
+    if (!bigLoadStarted) startLoad();
+    // Don't produce spelling errors until the big dictionary is loaded.
+    // This is the most important behavior: no false positives during warm-up.
+    if (!bigLoaded) return [];
+
     opts = opts || {};
     const ignored = opts.ignored || new Set();
-    // mask skipped regions with spaces
-    let masked = text.replace(SKIP_RE, (m) => ' '.repeat(m.length));
-    const re = /\b([A-Za-z][a-z']{2,})\b/g;
+    const masked = text.replace(SKIP_RE, (m) => ' '.repeat(m.length));
+    const re = /\b([A-Za-z][a-zA-Z']{2,})\b/g;
     const out = [];
     let m, safety = 0;
-    while ((m = re.exec(masked)) !== null && safety++ < 1000) {
+    while ((m = re.exec(masked)) !== null && safety++ < 2000) {
       const word = m[1];
-      // skip ALLCAPS (acronyms) and TitleCase mid-sentence (proper nouns)
       const start = m.index;
+
+      // Stricter proper-noun / acronym filter: never flag anything with any
+      // uppercase letter that isn't at the start of a sentence. This eliminates
+      // the bulk of false-positives on names, products, brands, code, etc.
       const isStartOfSentence = start === 0 || /[.!?]\s+$/.test(text.slice(0, start));
-      const firstUpper = /^[A-Z]/.test(word);
-      if (firstUpper && !isStartOfSentence) continue;            // probable proper noun
-      if (word === word.toUpperCase() && word.length > 1) continue; // acronym
+      const hasUpper = /[A-Z]/.test(word);
+      const hasInnerUpper = /[A-Z]/.test(word.slice(1));
+      if (hasInnerUpper) continue;                 // CamelCase, ALLCAPS, iPhone, etc.
+      if (hasUpper && !isStartOfSentence) continue; // mid-sentence Capitalized -> proper noun
+      if (word.length < 4) continue;               // skip very short words
+
+      // Skip obvious code-ish tokens: contains apostrophe + something weird, or repeated chars
+      if (/(.)\1{3,}/.test(word)) continue;        // "yessssss"
+
       const lower = word.toLowerCase();
-      if (lower.length < 4) continue;
+      // Standard English contractions are valid words — never flag them.
+      if (CONTRACTIONS.has(lower)) continue;
+      // Also accept any apostrophe word whose base (before the apostrophe) is in the
+      // dictionary, e.g. possessives like "sara's", "teacher's", "john's".
+      if (word.indexOf("'") !== -1) {
+        const base = lower.split("'")[0];
+        if (base.length >= 2 && (USER_SET.has(base) || SET.has(base) || hasMorph(base))) continue;
+      }
+      if (USER_SET.has(lower)) continue;
       if (SET.has(lower)) continue;
-      if (hasMorph(lower)) continue;       // accept comparatives, plurals, -ed/-ing, -ly, etc.
+      if (hasMorph(lower)) continue;
       if (ignored.has(lower)) continue;
+
+      // Need a real suggestion to be confident; otherwise stay silent.
       const sug = suggest(lower, 2);
       if (!sug || sug === lower) continue;
-      // preserve original case
+
       let suggestion = sug;
-      if (firstUpper) suggestion = sug[0].toUpperCase() + sug.slice(1);
+      if (/^[A-Z]/.test(word)) suggestion = sug[0].toUpperCase() + sug.slice(1);
+
       out.push({
         ruleId: 'dict-spell',
         category: 'spelling',
         severity: 'error',
-        confidence: 'high',
+        confidence: 'medium',         // downgraded from 'high' to be more humble
         start,
         end: start + word.length,
         original: word,
         suggestion,
         short: 'Spelling',
         message: `"${word}" → "${suggestion}"`,
-        explain: `"${word}" is not in the offline dictionary. The closest match is "${suggestion}".`,
+        explain: `"${word}" doesn't look right. Did you mean "${suggestion}"? You can ignore it or add the word to your personal dictionary.`,
+        canAddToDict: true,
         source: 'dict'
       });
     }
     return out;
   }
 
-  root.TGDict = { has, check, suggest, _size: SET.size };
+  root.TGDict = {
+    has, check, suggest,
+    addUserWord, removeUserWord,
+    ready, onReady,
+    get loaded() { return bigLoaded; },
+    _size: SET.size
+  };
 
 })(typeof window !== 'undefined' ? window : globalThis);

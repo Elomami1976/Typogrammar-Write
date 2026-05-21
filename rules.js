@@ -962,11 +962,14 @@
     {
       id: 'punct-lowercase-start',
       category: 'grammar', severity: 'error', level: 'basic',
-      // first letter of the whole text, or first letter after a newline
-      // handles leading invisible Unicode chars inserted by rich-text editors (Gmail, etc.)
-      pattern: /(?:^|\n)([\u200B\u200C\u200D\uFEFF]*)([a-z])(?=[a-z])/g,
+      // Capitalize the FIRST letter of the entire text. (Mid-text new sentences
+      // after a period are handled by punct-lowercase-after-period, whose \s+
+      // already covers newlines after .!?). We deliberately do NOT fire on every
+      // \n because pasted text often has soft line-wraps mid-sentence, e.g.
+      // "...but I\ndont finish..." — there "dont" is a continuation, not a new
+      // sentence, so it must stay lowercase.
+      pattern: /^([\s\u200B\u200C\u200D\uFEFF]*)([a-z])(?=[a-z])/g,
       replace: (m) => `${m[1]}${m[2].toUpperCase()}`,
-      // m[1] = any leading invisible chars, m[2] = the lowercase letter
       short: 'Capitalize sentence',
       message: 'Start sentence with a capital letter',
       explain: 'The first letter of a sentence (or paragraph) should be capitalized.'
@@ -1704,7 +1707,209 @@
       pattern:/\bit\s+is\s+said\s+that\s*/gi,
       replace:'',
       short:'Vague attribution', message:'"It is said that" — say who',
-      explain:'Avoid vague attributions. Name the source: "Researchers report that…", "According to Smith (2020)…".' }
+      explain:'Avoid vague attributions. Name the source: "Researchers report that…", "According to Smith (2020)…".' },
+
+    // ========= VERB TENSE & FORM =========
+    // Irregular past simple / past participle map (only verbs we actually use in rules below)
+    // Note: helpers live in the IIFE scope so they're shared by all rules in this block.
+
+    // 1) PAST CONTINUOUS — "was/were + base" → "was/were + base-ing"
+    //    e.g. "I was study" → "I was studying", "we was drinking" handled separately
+    { id:'tense-was-base-ing',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(was|were)\s+(study|work|play|walk|talk|read|write|eat|drink|run|swim|sleep|sit|stand|watch|listen|cook|clean|drive|ride|fly|sing|dance|cry|laugh|think|wait|look|live|stay|learn|teach|help|build|paint|fix|drive)\b(?!\s*-?ing)/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const ing = (v==='run'?'running': v==='swim'?'swimming': v==='sit'?'sitting': v==='write'?'writing': v==='ride'?'riding': v==='drive'?'driving': v==='live'?'living': v==='dance'?'dancing': v==='fly'?'flying': v==='cry'?'crying': v.endsWith('e')?v.slice(0,-1)+'ing': v+'ing');
+        return `${m[1]} ${ing}`;
+      },
+      short:'Past continuous', message:'Use "-ing" form after "was/were"',
+      explain:'Past continuous = "was/were" + verb + "-ing": "I was studying", "they were running".' },
+
+    // 2) PRESENT CONTINUOUS — "am/is/are + base" → "am/is/are + ing"
+    //    e.g. "I am go to school" → "I am going to school"
+    { id:'tense-am-base-ing',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(am|is|are)\s+(go|come|do|make|take|give|get|see|say|know|think|feel|want|need|like|love|hate|try|use|find|tell|ask|work|play|study|live|stay|sit|run|walk|talk|read|write|eat|drink|sleep|watch|listen|cook|clean|drive|fly|wait|help|build|teach|learn)\b(?!\s*-?ing)/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const irreg = { go:'going', come:'coming', do:'doing', make:'making', take:'taking', give:'giving', get:'getting', see:'seeing', say:'saying', know:'knowing', think:'thinking', feel:'feeling', want:'wanting', need:'needing', like:'liking', love:'loving', hate:'hating', try:'trying', use:'using', find:'finding', tell:'telling', ask:'asking', live:'living', sit:'sitting', run:'running', write:'writing', drive:'driving', fly:'flying' };
+        const ing = irreg[v] || (v.endsWith('e')?v.slice(0,-1)+'ing':v+'ing');
+        return `${m[1]} ${ing}`;
+      },
+      short:'Present continuous', message:'Use "-ing" form after "am/is/are"',
+      explain:'Present continuous = "am/is/are" + verb + "-ing": "I am going", "she is studying".' },
+
+    // 3) "will going to" → "will" (drop redundant "going to")
+    //    e.g. "I will going to visit" → "I will visit"
+    { id:'tense-will-going-to',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bwill\s+going\s+to\s+([a-z]+)\b/gi,
+      replace:(m)=>`will ${m[1]}`,
+      short:'Drop "going to"', message:'"will going to" is not valid',
+      explain:'Use either "will + verb" OR "be going to + verb", not both: "I will visit" or "I am going to visit".' },
+
+    // 4) "will + verb-s" → "will + base"  (modal + base form)
+    //    e.g. "I will helps" → "I will help", "I will checking" handled separately
+    { id:'tense-will-plus-s',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(will|would|shall|should|can|could|may|might|must)\s+(helps|works|plays|walks|talks|reads|writes|eats|drinks|runs|sleeps|sits|stands|watches|listens|cooks|cleans|drives|rides|flies|sings|dances|cries|laughs|thinks|waits|looks|lives|stays|learns|teaches|builds|paints|fixes|goes|comes|does|makes|takes|gives|gets|sees|says|knows|feels|wants|needs|likes|loves|hates|tries|uses|finds|tells|asks|studies)\b/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const base = { goes:'go', does:'do', has:'have', tries:'try', studies:'study', cries:'cry', flies:'fly', watches:'watch', fixes:'fix' }[v]
+          || (v.endsWith('ies')? v.slice(0,-3)+'y' : v.endsWith('es') && v.length>3 && !/[aeiou]es$/.test(v) ? v.slice(0,-2) : v.endsWith('s')? v.slice(0,-1) : v);
+        return `${m[1]} ${base}`;
+      },
+      short:'Modal + base verb', message:'After a modal, use the base form',
+      explain:'After modals (will, would, can, could, may, might, must, should), use the base form: "I will help", not "I will helps".' },
+
+    // 5) "will + verb-ing" → "will + base"
+    //    e.g. "I will checking" → "I will check"
+    { id:'tense-will-plus-ing',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(will|would|shall|should|can|could|may|might|must)\s+([a-z]+ing)\b/gi,
+      replace:(m)=>{
+        const ing = m[2].toLowerCase();
+        // strip -ing, restore base (handle doubled consonants, dropped e)
+        let base = ing.slice(0,-3);
+        const doubled = { runn:'run', swimm:'swim', sitt:'sit', gett:'get', putt:'put', cutt:'cut', stopp:'stop', plann:'plan', begg:'beg', shopp:'shop' }[base];
+        if (doubled) base = doubled;
+        else if (/[^aeiou][^aeiouwy]$/.test(base) && base.length>=3 && base[base.length-1]===base[base.length-2]) base = base.slice(0,-1);
+        else if (!['be','see','agree','free'].includes(base+'e') && /[bcdfghjklmnpqrstvwxz]$/.test(base) && !'aeiou'.includes(base.slice(-2,-1))) {
+          // try adding -e back if base looks incomplete (e.g. "writ" -> "write", "tak" -> "take")
+          if (['writ','tak','mak','giv','liv','com','driv','rid','danc','us','hat','lov','lik','hop','smil','wak','bak','clos','fac','plac','prov','rais','sav','ston','typ','wast','sit','arriv'].includes(base)) base = base+'e';
+        }
+        return `${m[1]} ${base}`;
+      },
+      short:'Modal + base verb', message:'After a modal, use the base form (not -ing)',
+      explain:'After modals (will, would, can, should, etc.), use the base form: "I will check", not "I will checking".' },
+
+    // 6) "should + base-ing" → "should + base"
+    //    e.g. "I should staying" → "I should stay"  (covered by rule 5 above, but keep as documentation)
+
+    // 7) "if + subject + will" → drop "will" (first conditional)
+    //    e.g. "if I will have time" → "if I have time"
+    { id:'tense-if-will',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bif\s+(i|you|he|she|it|we|they|[A-Z][a-z]+)\s+will\s+([a-z]+)\b/gi,
+      replace:(m)=>`if ${m[1]} ${m[2]}`,
+      short:'First conditional', message:'No "will" in the "if" clause',
+      explain:'In a first conditional, the "if" clause uses present tense, not "will": "If I have time, I will help" (not "If I will have time").' },
+
+    // 8) "use to" → "used to"  (only when preceded by subject pronoun / noun and not "be used to")
+    //    e.g. "I use to play" → "I used to play"
+    { id:'tense-use-to',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(i|you|he|she|it|we|they)\s+use\s+to\s+([a-z]+)\b/gi,
+      replace:(m)=>`${m[1]} used to ${m[2]}`,
+      short:'"used to"', message:'Past habit = "used to" (with -d)',
+      explain:'For past habits use "used to + base verb": "I used to play football", not "I use to play".' },
+
+    // 9) "has/have + base" → "has/have + past participle"
+    //    e.g. "she has visit us" → "she has visited us"
+    { id:'tense-have-pp',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(has|have|had)\s+(visit|work|play|walk|talk|study|finish|start|stop|help|cook|clean|watch|listen|learn|teach|use|try|stay|live|arrive|happen|change|open|close|paint|fix|wait|look|ask|answer|call|move|pick|push|pull|jump|join|kick|land|laugh|smile|miss|need|order|own|pass|plan|reach|return|share|show|turn|wash|return|knock|count|cover)\b/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const pp = v.endsWith('e') ? v+'d'
+          : /[^aeiou]y$/.test(v) ? v.slice(0,-1)+'ied'
+          : (['stop','plan'].includes(v)) ? v+v.slice(-1)+'ed'
+          : v+'ed';
+        return `${m[1]} ${pp}`;
+      },
+      short:'Past participle', message:'After "has/have/had" use the past participle',
+      explain:'Present/past perfect = "has/have/had" + past participle (-ed for regular verbs): "she has visited us", "I had finished".' },
+
+    // 10) Irregular: "had buyed" → "had bought", "would have know" → "would have known", etc.
+    { id:'tense-irreg-pp',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(has|have|had|having|been)\s+(buyed|knowed|goed|comed|seed|eated|drinked|runned|swimmed|writed|readed|telled|catched|teached|bringed|thinked|fighted|builded|maked|taked|gived|getted|finded|losed|leaved|feeled|meeted|sleeped|breaked|choosed|speaked|stealed|weared|winned|growed|throwed|drawed|flied|rided|sitted|hided|standed)\b/gi,
+      replace:(m)=>{
+        const map = { buyed:'bought', knowed:'known', goed:'gone', comed:'come', seed:'seen', eated:'eaten', drinked:'drunk', runned:'run', swimmed:'swum', writed:'written', readed:'read', telled:'told', catched:'caught', teached:'taught', bringed:'brought', thinked:'thought', fighted:'fought', builded:'built', maked:'made', taked:'taken', gived:'given', getted:'got', finded:'found', losed:'lost', leaved:'left', feeled:'felt', meeted:'met', sleeped:'slept', breaked:'broken', choosed:'chosen', speaked:'spoken', stealed:'stolen', weared:'worn', winned:'won', growed:'grown', throwed:'thrown', drawed:'drawn', flied:'flown', rided:'ridden', sitted:'sat', hided:'hidden', standed:'stood' };
+        return `${m[1]} ${map[m[2].toLowerCase()]}`;
+      },
+      short:'Irregular past participle', message:'Wrong past participle form',
+      explain:'Many common verbs have irregular past participles: "bought" (not "buyed"), "known" (not "knowed"), "gone" (not "goed"), "told" (not "telled").' },
+
+    // 11) "would + base" past-counterfactual without "have"
+    //     e.g. "I would brought my jacket" → "I would have brought"
+    { id:'tense-would-pp-have',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(would|could|should|might)\s+(brought|been|gone|seen|eaten|drunk|written|read|told|caught|taught|bought|thought|fought|built|made|taken|given|got|gotten|found|lost|left|felt|met|slept|broken|chosen|spoken|stolen|worn|won|grown|thrown|drawn|flown|ridden|sat|hidden|stood|known|come|run|swum|done|had|said|put|let|cut|hit|set|cost)\b/gi,
+      replace:(m)=>`${m[1]} have ${m[2]}`,
+      short:'Add "have"', message:'Past unreal needs "would/could/should + have + past participle"',
+      explain:'For past hypotheticals use "would/could/should + have + past participle": "I would have brought my jacket".' },
+
+    // 12) "could not + past tense" → "could not + base"
+    //     e.g. "could not went" → "could not go"
+    { id:'tense-could-not-past',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(can|could|would|should|will|may|might|must)\s+(not|n't)\s+(went|came|did|made|took|gave|got|saw|said|knew|thought|felt|wanted|needed|liked|loved|hated|tried|used|found|told|asked|worked|played|studied|lived|stayed|sat|ran|walked|talked|read|wrote|ate|drank|slept|watched|listened|cooked|cleaned|drove|flew|waited|helped|built|taught|learned|brought|bought|caught|fought|left|met|won|grew|threw|drew|flew|rode|stood|hid|broke|chose|spoke|stole|wore|knew|swam|hit|set|cost|put|let|cut)\b/gi,
+      replace:(m)=>{
+        const v = m[3].toLowerCase();
+        const base = { went:'go', came:'come', did:'do', made:'make', took:'take', gave:'give', got:'get', saw:'see', said:'say', knew:'know', thought:'think', felt:'feel', wanted:'want', needed:'need', liked:'like', loved:'love', hated:'hate', tried:'try', used:'use', found:'find', told:'tell', asked:'ask', worked:'work', played:'play', studied:'study', lived:'live', stayed:'stay', sat:'sit', ran:'run', walked:'walk', talked:'talk', read:'read', wrote:'write', ate:'eat', drank:'drink', slept:'sleep', watched:'watch', listened:'listen', cooked:'cook', cleaned:'clean', drove:'drive', flew:'fly', waited:'wait', helped:'help', built:'build', taught:'teach', learned:'learn', brought:'bring', bought:'buy', caught:'catch', fought:'fight', left:'leave', met:'meet', won:'win', grew:'grow', threw:'throw', drew:'draw', rode:'ride', stood:'stand', hid:'hide', broke:'break', chose:'choose', spoke:'speak', stole:'steal', wore:'wear', swam:'swim', hit:'hit', set:'set', cost:'cost', put:'put', let:'let', cut:'cut' }[v] || v;
+        return `${m[1]} ${m[2]} ${base}`;
+      },
+      short:'Modal + base verb', message:'After "could not / will not / etc.", use the base form',
+      explain:'After modals (including negatives), use the base verb: "could not go" (not "could not went"), "will not help" (not "will not helped").' },
+
+    // 13) "is/are + base + since" → "has/have + past participle + since"
+    //     e.g. "is live in canada since 2019" → "has lived in canada since 2019"
+    { id:'tense-since-perfect',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(is|are|am)\s+(live|work|study|stay|teach|learn|wait|play|read|write|know)\b([^.!?]{0,80}?)\bsince\s+(\d{4}|january|february|march|april|may|june|july|august|september|october|november|december|monday|tuesday|wednesday|thursday|friday|saturday|sunday|yesterday|last\s+\w+)\b/gi,
+      replace:(m)=>{
+        const aux = (m[1].toLowerCase()==='am')?'have':(m[1].toLowerCase()==='is'?'has':'have');
+        const v = m[2].toLowerCase();
+        const pp = { live:'lived', work:'worked', study:'studied', stay:'stayed', teach:'taught', learn:'learned', wait:'waited', play:'played', read:'read', write:'written', know:'known' }[v];
+        return `${aux} ${pp}${m[3]}since ${m[4]}`;
+      },
+      short:'Present perfect with "since"', message:'Use "has/have + past participle" with "since"',
+      explain:'"Since" + a starting point needs the present perfect: "She has lived in Canada since 2019" (not "is live since 2019").' },
+
+    // 14) "yesterday / last X + base verb" → past simple
+    //     e.g. "yesterday I go" → "yesterday I went", "last night I was study" handled by tense-was-base-ing
+    { id:'tense-yesterday-past',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(yesterday|last\s+(?:night|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)),?\s+(i|you|he|she|it|we|they)\s+(go|come|do|make|take|give|get|see|say|know|think|feel|eat|drink|run|swim|sit|stand|write|read|tell|catch|teach|bring|fight|build|find|lose|leave|meet|sleep|break|choose|speak|steal|wear|win|grow|throw|draw|fly|ride|hide|stand|hit|set|cost|put|let|cut|have|do)\b/gi,
+      replace:(m)=>{
+        const past = { go:'went', come:'came', do:'did', make:'made', take:'took', give:'gave', get:'got', see:'saw', say:'said', know:'knew', think:'thought', feel:'felt', eat:'ate', drink:'drank', run:'ran', swim:'swam', sit:'sat', stand:'stood', write:'wrote', read:'read', tell:'told', catch:'caught', teach:'taught', bring:'brought', fight:'fought', build:'built', find:'found', lose:'lost', leave:'left', meet:'met', sleep:'slept', break:'broke', choose:'chose', speak:'spoke', steal:'stole', wear:'wore', win:'won', grow:'grew', throw:'threw', draw:'drew', fly:'flew', ride:'rode', hide:'hid', hit:'hit', set:'set', cost:'cost', put:'put', let:'let', cut:'cut', have:'had' }[m[3].toLowerCase()];
+        return `${m[1]}, ${m[2]} ${past}`;
+      },
+      short:'Past simple', message:'Past-time markers need past tense',
+      explain:'After past time markers ("yesterday", "last night", "last week"), use the past simple: "Yesterday I went" (not "Yesterday I go").' },
+
+    // 15) "after/before/when + subject + base verb" + past-time context → past simple
+    //     e.g. "it start to rain" (in past narrative) → "it started to rain"
+    //     We restrict to common verbs at sentence/clause start where the simple present is unlikely.
+    { id:'tense-bare-past-narrative',
+      category:'grammar', severity:'suggestion', level:'basic',
+      pattern:/\b(it|he|she|they|we|i|you)\s+(start|stop|happen|arrive|finish|continue|begin|decide|return|open|close|change|jump|land|laugh|smile|miss|move|pass|reach|share|show|turn|wait|walk|talk|work|play|cook|clean|watch|listen|help|cry|call)\s+(to\s+[a-z]+|very|so|really|then|again|back|home|here|there)\b/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const past = v.endsWith('e')? v+'d'
+          : (v==='begin'?'began': v==='cry'?'cried':
+            /[^aeiou]y$/.test(v)? v.slice(0,-1)+'ied':
+            (['stop','plan'].includes(v))? v+v.slice(-1)+'ed':
+            v+'ed');
+        return `${m[1]} ${past} ${m[3]}`;
+      },
+      short:'Past simple', message:'Likely past tense in narrative',
+      explain:'In narratives about past events, use the past simple: "It started to rain" (not "It start to rain").' },
+
+    // 16) "after the X finish/start/end" 3rd-person -s
+    //     e.g. "after the school finish" → "after the school finishes"
+    { id:'tense-3ps-after-the',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(after|before|when|until|while|once|as\s+soon\s+as)\s+the\s+([a-z]+)\s+(finish|start|end|begin|close|open|stop)\b(?!es|s)/gi,
+      replace:(m)=>{
+        const v = m[3].toLowerCase();
+        const s = (v==='finish')?'finishes': v+'s';
+        return `${m[1]} the ${m[2]} ${s}`;
+      },
+      short:'Third-person singular -s', message:'Singular noun needs verb-s',
+      explain:'A singular subject needs a verb with -s in the present: "after the school finishes", "when the movie ends".' }
   ];
 
   // Helper: stronger word for "very + adjective"

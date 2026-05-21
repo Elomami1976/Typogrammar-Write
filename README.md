@@ -3,7 +3,7 @@
 <div align="center">
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-blue?logo=googlechrome)](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
-![Version](https://img.shields.io/badge/version-1.0.1-blue)
+![Version](https://img.shields.io/badge/version-1.2.0-blue)
 ![Manifest](https://img.shields.io/badge/manifest-v3-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20offline-success)
@@ -41,20 +41,26 @@ TypoGrammar Write is a **Chrome browser extension** that checks your grammar, sp
 ## Features
 
 ### Core Checking Engine
-- **~40 built-in offline grammar rules** covering the most common mistakes made by English learners
+- **150+ built-in offline grammar rules** covering the most common mistakes made by English learners
+- **Smart spelling engine** with Damerau–Levenshtein distance (catches adjacent-letter typos like `yaer` → `year`) and frequency-ranked suggestions
+- **Contraction-aware** — won't falsely flag `doesn't`, `wouldn't`, `you're`, etc.
 - Real-time underlines on `<textarea>` and `<input>` fields across all websites
-- Floating **T** pill badge showing live issue count on every active text field
+- Floating **T** pill badge pinned to the viewport corner with live issue count
 - Side panel with suggestions, explanations, and one-click fixes
+- **Add to dictionary** button for names, brands, and technical terms
 
 ### Rule Categories
 | Category | Examples |
 |----------|---------|
 | **Grammar** | Subject–verb agreement (`we has` → `we have`, `he have` → `he has`) |
+| **Verb Tense** | `I was study` → `I was studying`, `yesterday I go` → `yesterday I went`, `had buyed` → `had bought`, `if I will have` → `if I have`, `she has visit` → `she has visited` |
+| **Modals** | `I will helps` → `I will help`, `could not went` → `could not go`, `I would brought` → `I would have brought` |
 | **Articles** | `a apple` → `an apple`, `a hour` → `an hour` |
-| **Learner Mistakes** | `capable to` → `capable of`, `discuss about` → `discuss`, `married with` → `married to` |
+| **Learner Mistakes** | `capable to` → `capable of`, `discuss about` → `discuss`, `married with` → `married to`, `I use to play` → `I used to play` |
 | **Uncountable Nouns** | `informations`, `advices`, `furnitures`, `knowledges` |
-| **Spelling** | `recieve`, `seperate`, `definately`, `alot`, `occured` |
-| **Style** | `due to the fact that` → `because`, double spaces, `very very` |
+| **Spelling** | Offline dictionary with **370,000+ English words** plus your own personal dictionary |
+| **Capitalization** | First letter of every sentence, days/months, pronoun `i` → `I` |
+| **Style** | `due to the fact that` → `because`, double spaces, `very very`, weak academic openers |
 
 ### Writing Statistics
 - **Grammar score** — overall writing quality percentage
@@ -155,11 +161,35 @@ The manifest declares only the `storage` permission. No `host_permissions` for e
 ## Roadmap
 
 - [x] Publish to Chrome Web Store — [available now](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
-- [ ] More grammar rules (passive voice, tense consistency)
+- [x] 370k-word offline dictionary with smart suggestions
+- [x] Custom personal word list (Add to dictionary button + options page)
+- [x] Verb tense & modal rules (past continuous, present perfect, conditionals, irregular past participles)
+- [ ] More grammar rules (passive voice, reported speech, gerund vs. infinitive)
 - [ ] Rich-text editor support (Google Docs, Notion)
-- [ ] Custom personal word list
 - [ ] Dark mode for the suggestion panel
 - [ ] Firefox (MV3) port
+
+---
+
+## Changelog
+
+### v1.2.0 — May 2026
+- **+16 verb-tense rules**: past continuous, present continuous, present perfect with `since`, first conditional, modal + base verb, irregular past participles, past-time markers, `used to`, third-person `-s`, and more
+- **Damerau–Levenshtein** spelling distance — typos like `yaer` → `year`, `teh` → `the`, `recieve` → `receive` are now caught reliably
+- **Scored suggester** with frequency hints — top suggestion for `schol` is now `school` (not `chol`)
+- **Contraction whitelist** — `doesn't`, `wouldn't`, `you're`, `it's`, etc. are no longer false-flagged
+- Fixed false-capitalization on soft-wrapped lines (`but I\ndont` no longer becomes `Dont`)
+- Fixed "Accept all safe fixes" mashing words across newlines (`alreadyClose`, `IDont`, `carIs`)
+
+### v1.1.0 — Earlier 2026
+- 370,000-word offline dictionary (lazy-loaded on first use)
+- Personal user dictionary with **+ Dictionary** button and options-page management
+- Pinned panel/pill to viewport corner (no more jumping with each keystroke)
+
+### v1.0.0 — Initial release
+- ~40 offline grammar rules, real-time underlines, side-panel suggestions
+
+See [CHANGELOG.md](CHANGELOG.md) for the full history.
 
 ---
 
