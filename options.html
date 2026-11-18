@@ -5,20 +5,32 @@
 <title>TypoGrammar Write — Settings</title>
 <style>
   :root{
-    --primary:#1E3A8A; --secondary:#2563EB; --accent:#38BDF8;
-    --bg:#F8FAFC; --text:#1E293B; --success:#10B981;
-    --border:#E2E8F0; --muted:#64748B; --danger:#EF4444;
+    --primary:#1B4569; --secondary:#235784; --accent:#FB923C;
+    --bg:#F1F5F9; --paper:#F7F5EF; --text:#172033; --success:#16A34A;
+    --border:#D7D9D3; --muted:#475569; --danger:#EF4444;
+    --surface:#FFFFFF;
   }
+  /* Dark theme — options.js stamps data-theme="dark" on <html> */
+  :root[data-theme="dark"]{
+    --primary:#D4E5F1; --secondary:#5398C5; --accent:#FB923C;
+    --bg:#06151F; --paper:#0E2438; --text:#E2E8F0;
+    --border:#334155; --muted:#94A3B8; --surface:#0E2438;
+  }
+  :root[data-theme="dark"] .seg span.on{box-shadow:none}
+  :root[data-theme="dark"] .btn-danger{border-color:rgba(239,68,68,.4)}
+  :root[data-theme="dark"] .btn-danger:hover{background:rgba(239,68,68,.12)}
+  :root[data-theme="dark"] .chip button:hover{background:rgba(239,68,68,.16)}
+  :root[data-theme="dark"] input[type="text"]{background:var(--surface); color:var(--text)}
   *{box-sizing:border-box}
   body{
     margin:0; background:var(--bg); color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Inter",Roboto,sans-serif;
+    font-family:Lato,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
     font-size:14px; line-height:1.5;
   }
   .wrap{max-width:760px; margin:0 auto; padding:40px 28px 80px;}
   .head{display:flex; align-items:center; gap:16px; margin-bottom:32px;}
   .head img{width:56px; height:56px; border-radius:12px; box-shadow:0 8px 20px -8px rgba(15,23,42,.2);}
-  .head h1{margin:0; color:var(--primary); font-size:24px; letter-spacing:-.01em;}
+  .head h1{margin:0; color:var(--text); font-size:26px; letter-spacing:-.025em; font-family:Merriweather,Georgia,serif; font-weight:600;}
   .head h1 span{color:var(--secondary)}
   .head .tag{color:var(--muted); font-size:13px;}
   .head .badge{
@@ -26,11 +38,11 @@
     padding:6px 12px; border-radius:999px; font-weight:700; font-size:12px;
   }
   .card{
-    background:#fff; border:1px solid var(--border); border-radius:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
     padding:24px 28px; margin-bottom:18px;
     box-shadow:0 1px 2px rgba(15,23,42,.04);
   }
-  .card h2{margin:0 0 6px; font-size:15px; color:var(--primary);}
+  .card h2{margin:0 0 6px; font-size:17px; color:var(--text); font-family:Merriweather,Georgia,serif; font-weight:600;}
   .card p.lead{margin:0 0 18px; color:var(--muted); font-size:13px;}
   .row{
     display:flex; justify-content:space-between; align-items:center;
@@ -43,20 +55,20 @@
   .switch input{display:none}
   .slider{position:absolute; inset:0; cursor:pointer; background:#CBD5E1; border-radius:999px; transition:.15s}
   .slider::after{content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; background:#fff; border-radius:50%; box-shadow:0 1px 3px rgba(0,0,0,.2); transition:.15s}
-  .switch input:checked + .slider{background:var(--success)}
+  .switch input:checked + .slider{background:var(--secondary)}
   .switch input:checked + .slider::after{transform:translateX(20px)}
-  .seg{display:inline-flex; background:var(--bg); padding:3px; border-radius:8px; gap:2px; border:1px solid var(--border)}
+  .seg{display:inline-flex; background:var(--paper); padding:3px; border-radius:8px; gap:2px; border:1px solid var(--border)}
   .seg span{padding:6px 14px; border-radius:6px; font-size:13px; font-weight:600; color:var(--muted); cursor:pointer}
-  .seg span.on{background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .seg span.on{background:var(--surface); color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,.08)}
   select{
     font-size:13px; padding:8px 10px; border:1px solid var(--border);
-    border-radius:8px; background:#fff; color:var(--primary); font-weight:600;
+    border-radius:8px; background:var(--surface); color:var(--primary); font-weight:600;
     font-family:inherit;
   }
   .cat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:12px;}
   .cat{
     display:flex; align-items:center; gap:12px; padding:14px;
-    background:var(--bg); border:1px solid var(--border); border-radius:10px;
+    background:var(--paper); border:1px solid var(--border); border-radius:10px;
     cursor:pointer;
   }
   .cat input{margin:0; width:18px; height:18px; accent-color:var(--secondary)}
@@ -67,12 +79,12 @@
   .cat b{display:block; font-size:13px;}
   .cat small{color:var(--muted); font-size:12px;}
   .ic-grammar{background:var(--danger)}
-  .ic-spelling{background:#F59E0B}
+  .ic-spelling{background:var(--accent)}
   .ic-learner{background:var(--secondary)}
   .ic-style{background:var(--accent)}
   .privacy{
-    background:linear-gradient(135deg, rgba(37,99,235,.06), rgba(56,189,248,.08));
-    border:1px solid rgba(37,99,235,.15);
+    background:linear-gradient(135deg, rgba(35,87,132,.08), rgba(251,146,60,.08));
+    border:1px solid rgba(35,87,132,.18);
   }
   .privacy h2{color:var(--primary)}
   .privacy ul{margin:0; padding-left:20px; color:var(--muted)}
@@ -80,7 +92,7 @@
   .danger{color:var(--danger)}
   .actions{display:flex; gap:10px; margin-top:8px;}
   .btn{
-    border:1px solid var(--border); background:#fff; color:var(--primary);
+    border:1px solid var(--border); background:var(--surface); color:var(--primary);
     padding:9px 16px; border-radius:8px; font-weight:600; font-size:13px;
     cursor:pointer; font-family:inherit;
   }
@@ -106,13 +118,13 @@
   }
   .saved.show{opacity:1}
   footer.foot{
-    background:linear-gradient(135deg, var(--primary), #152C68);
+    background:linear-gradient(135deg, #1B4569, #0E2438);
     color:#fff; padding:24px 28px; border-radius:14px; margin-top:24px;
     text-align:center;
   }
-  footer.foot b{display:block; font-size:18px; margin-bottom:6px;}
+  footer.foot b{display:block; font-size:19px; margin-bottom:6px; font-family:Merriweather,Georgia,serif; font-weight:600;}
   footer.foot small{display:block; color:#94A3B8; font-size:12px; line-height:1.6;}
-  footer.foot a{color:var(--secondary); text-decoration:none;}
+  footer.foot a{color:#D4E5F1; text-decoration:none;}
   footer.foot a:hover{text-decoration:underline;}
 </style>
 </head>
@@ -122,7 +134,7 @@
     <img src="48x48.png" alt="" />
     <div>
       <h1>TypoGrammar <span>Write</span></h1>
-      <div class="tag">Settings · v1.2.0</div>
+      <div class="tag">Settings · <span id="version"></span></div>
     </div>
     <span class="badge" id="mode-badge">● 100% Offline</span>
   </div>
@@ -137,6 +149,10 @@
     <div class="row">
       <div class="label"><b>Mode</b><small>Basic shows core grammar &amp; spelling. Advanced adds style &amp; nuance.</small></div>
       <div class="seg" id="mode"><span data-v="basic" class="on">Basic</span><span data-v="advanced">Advanced</span></div>
+    </div>
+    <div class="row">
+      <div class="label"><b>Theme</b><small>Auto follows your system's light/dark setting.</small></div>
+      <div class="seg" id="theme"><span data-v="auto" class="on">Auto</span><span data-v="light">Light</span><span data-v="dark">Dark</span></div>
     </div>
     <div class="row">
       <div class="label"><b>English variety</b><small>Used for spelling preferences.</small></div>
@@ -243,7 +259,7 @@
        · 
       <a href="https://typogrammar.com/privacy-policy" target="_blank" rel="noopener">Privacy policy</a>
        · 
-      v1.2.0
+      <span id="version2"></span>
     </small>
   </footer>
 </div>

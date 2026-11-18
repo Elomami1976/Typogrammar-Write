@@ -33,6 +33,8 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
+  // Only accept messages originating from this extension's own contexts.
+  if (sender && sender.id && sender.id !== chrome.runtime.id) return;
 
   if (msg.type === 'tg:openOptions') {
     chrome.runtime.openOptionsPage();
@@ -57,11 +59,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
+// Simple client-side rate limiter for the LanguageTool free tier (~5 req/min).
+// Serializes calls and spaces them so continuous typing can't exceed the quota.
+const LT_MIN_INTERVAL_MS = 13000; // ~4.6 requests/min, safely under the 5/min cap
+let ltLastRun = 0;
+let ltChain = Promise.resolve();
+function ltRateLimiter() {
+  ltChain = ltChain.then(() => {
+    const wait = Math.max(0, ltLastRun + LT_MIN_INTERVAL_MS - Date.now());
+    return new Promise((resolve) => setTimeout(() => {
+      ltLastRun = Date.now();
+      resolve();
+    }, wait));
+  });
+  return ltChain;
+}
+
 async function cloudCheck(text, endpoint, language) {
   if (!text || !text.trim()) return [];
-  if (text.length > 20000) text = text.slice(0, 20000);
+  if (text.length > 500000) text = text.slice(0, 500000);
   endpoint = endpoint || 'https://api.languagetool.org/v2/check';
   language = language || 'en-US';
+
+  // Rate limit to respect the LanguageTool free tier (~5 requests/min).
+  await ltRateLimiter();
 
   const body = new URLSearchParams();
   body.set('text', text);

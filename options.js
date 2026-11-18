@@ -2,6 +2,7 @@
 const DEFAULTS = {
   enabled: true,
   mode: 'basic',
+  theme: 'auto',
   variety: 'us',
   showExplanations: true,
   learnerMode: true,
@@ -15,6 +16,13 @@ const DEFAULTS = {
   cloudLanguage: 'en-US'
 };
 const $ = (s) => document.querySelector(s);
+
+// theme: 'auto' follows the OS; 'light'/'dark' force it
+function applyTheme(theme) {
+  const dark = theme === 'dark' ||
+    (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
 
 function flash() {
   const t = $('#saved'); t.classList.add('show');
@@ -30,6 +38,15 @@ async function load() {
   $('#learnerMode').checked = !!d.learnerMode;
   $('#ieltsTips').checked = !!d.ieltsTips;
   document.querySelectorAll('#mode span').forEach(s => s.classList.toggle('on', s.dataset.v === d.mode));
+  applyTheme(d.theme || 'auto');
+  document.querySelectorAll('#theme span').forEach(s => s.classList.toggle('on', s.dataset.v === (d.theme || 'auto')));
+
+  // version — always matches the manifest
+  const v = 'v' + chrome.runtime.getManifest().version;
+  for (const id of ['version', 'version2']) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = v;
+  }
   document.querySelectorAll('input[data-cat]').forEach(cb => { cb.checked = cats[cb.dataset.cat] !== false; });
 
   // engines
@@ -93,6 +110,15 @@ function bind() {
       document.querySelectorAll('#mode span').forEach(x => x.classList.remove('on'));
       s.classList.add('on');
       patch({ mode: s.dataset.v });
+    });
+  });
+
+  document.querySelectorAll('#theme span').forEach(s => {
+    s.addEventListener('click', () => {
+      document.querySelectorAll('#theme span').forEach(x => x.classList.remove('on'));
+      s.classList.add('on');
+      applyTheme(s.dataset.v);
+      patch({ theme: s.dataset.v });
     });
   });
 

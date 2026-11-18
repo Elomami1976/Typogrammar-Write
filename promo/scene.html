@@ -1,0 +1,221 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="file:///C:/Users/tarik/Desktop/TypoGrammar%20Write/content.css">
+<style>
+  html,body{margin:0;width:1280px;height:720px;overflow:hidden;font-family:Lato,"Segoe UI",system-ui,sans-serif}
+  body{background:radial-gradient(1200px 700px at 30% 20%,#235784 0%,#1B4569 40%,#0E2438 100%)}
+  .scene{position:absolute;inset:0}
+  /* title */
+  #title,#end{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+  #title img,#end img{background:#F7F5EF;padding:10px;width:120px;height:120px;border-radius:26px;box-shadow:0 20px 50px -10px rgba(0,0,0,.5)}
+  .h1{font-family:Merriweather,Georgia,serif;font-size:56px;font-weight:700;margin-top:26px;letter-spacing:-.02em}
+  .sub{font-size:22px;color:#D4E5F1;margin-top:12px}
+  .chips{display:flex;gap:12px;margin-top:28px}
+  .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);padding:8px 18px;border-radius:999px;font-size:17px;font-weight:700}
+  .chip b{color:#FB923C}
+  .store{margin-top:30px;background:#FB923C;color:#0E2438;font-weight:800;font-size:20px;padding:14px 30px;border-radius:12px}
+  /* browser */
+  #win{position:absolute;left:90px;top:70px;width:1100px;height:580px;background:#fff;border-radius:14px;overflow:hidden;
+       box-shadow:0 40px 90px -20px rgba(0,0,0,.6);transform-origin:50% 50%}
+  .bar{height:44px;background:#E9EDF2;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #D7D9D3}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .url{margin-left:20px;flex:1;max-width:520px;background:#fff;border-radius:8px;height:28px;display:flex;align-items:center;padding:0 12px;font-size:13px;color:#475569}
+  .page{padding:28px 40px;background:#F7F5EF;height:536px;box-sizing:border-box}
+  .page h2{margin:0 0 6px;font-family:Merriweather,Georgia,serif;color:#172033;font-size:22px}
+  .field{font-size:13px;color:#475569;margin:10px 0 4px}
+  .input{background:#fff;border:1px solid #D7D9D3;border-radius:8px;padding:9px 12px;font-size:15px;color:#172033;width:560px}
+  #ta{--tg-danger:#EF4444;--tg-warn:#FB923C;--tg-accent:#FB923C;--tg-secondary:#235784;background:#fff;border:2px solid #235784;border-radius:10px;padding:16px 18px;font-size:21px;line-height:1.75;color:#172033;
+      width:600px;height:250px;box-sizing:border-box;white-space:pre-wrap}
+  .caret{display:inline-block;width:2px;height:24px;background:#172033;vertical-align:-4px;margin-left:1px}
+  .fixflash{background:rgba(22,163,74,.18);border-radius:4px}
+  .tg-mark{padding-bottom:3px;background-size:8px 5px}
+  #pillwrap{position:absolute;left:600px;top:478px;transform-origin:center}
+  .tg-pill{font-size:15px;padding:5px 11px 5px 5px}
+  .tg-pill .tg-pill-logo{width:28px;height:28px;font-size:15px}
+  .tg-pill-count{font-size:13px}
+  #panelwrap{position:absolute;right:20px;top:54px;}
+  .tg-panel{display:flex !important;flex-direction:column;position:relative !important;width:400px;max-height:none;height:512px;font-size:14px !important}
+  .tg-card{overflow:hidden;flex-shrink:0}
+  .tg-panel-body{overflow:hidden !important}
+  /* captions */
+  #cap{position:absolute;left:0;right:0;bottom:24px;text-align:center}
+  #cap span{display:inline-block;background:rgba(14,36,56,.92);color:#fff;font-size:24px;font-weight:700;padding:10px 24px;border-radius:12px;
+            border-left:5px solid #FB923C}
+  #cursor{position:absolute;left:0;top:0;width:26px;height:26px;pointer-events:none;z-index:99}
+  #ripple{position:absolute;border:3px solid #FB923C;border-radius:50%;pointer-events:none;z-index:98}
+</style></head>
+<body>
+<div id="title" class="scene">
+  <img src="file:///C:/Users/tarik/Desktop/TypoGrammar%20Write/tg-256.png">
+  <div class="h1">TypoGrammar Write</div>
+  <div class="sub">Grammar &amp; spelling help that runs entirely in your browser</div>
+</div>
+
+<div id="stage" class="scene">
+  <div id="win">
+    <div class="bar"><span class="dot" style="background:#EF4444"></span><span class="dot" style="background:#FCD34D"></span><span class="dot" style="background:#16A34A"></span>
+      <div class="url">🔒 mail.example.com/compose</div></div>
+    <div class="page">
+      <h2>New message</h2>
+      <div class="field">To</div><div class="input">teacher@school.edu</div>
+      <div class="field">Message</div>
+      <div id="ta"></div>
+      <div id="pillwrap" class="tg-widget" style="position:absolute !important">
+        <div class="tg-pill"><span class="tg-pill-logo">T</span><span class="tg-pill-count">0</span></div>
+      </div>
+    </div>
+    <div id="panelwrap">
+      <div class="tg-panel">
+        <div class="tg-panel-head"><div class="tg-panel-brand"><span class="tg-pill-logo">T</span>
+          <div><div class="tg-panel-title">TypoGrammar Write</div><div class="tg-panel-sub">Checked on your device</div></div>
+          <span class="tg-badge-offline">● Offline</span></div><button class="tg-panel-close">×</button></div>
+        <div class="tg-panel-stats" id="stats"></div>
+        <div class="tg-panel-tabs"><button class="tg-active">Suggestions</button><button>Explanations</button><button>Stats</button></div>
+        <div class="tg-panel-body" id="body"></div>
+        <div class="tg-panel-foot"><button class="tg-btn tg-btn-primary" id="acceptall">Accept all safe fixes</button></div>
+      </div>
+    </div>
+  </div>
+  <div id="cap"><span></span></div>
+</div>
+
+<div id="end" class="scene">
+  <img src="file:///C:/Users/tarik/Desktop/TypoGrammar%20Write/tg-256.png">
+  <div class="h1">TypoGrammar Write</div>
+  <div class="chips"><span class="chip"><b>●</b> 100% offline</span><span class="chip"><b>●</b> No account</span><span class="chip"><b>●</b> 150+ rules</span><span class="chip"><b>●</b> Free</span></div>
+  <div class="store">Get it on the Chrome Web Store</div>
+</div>
+
+<svg id="cursor" viewBox="0 0 24 24"><path d="M3 2l17 9-7.5 1.8L9 20z" fill="#fff" stroke="#0E2438" stroke-width="1.6" stroke-linejoin="round"/></svg>
+<div id="ripple"></div>
+
+<script>
+const TOK = [
+  {s:"Yesterday I "},
+  {s:"go", f:"went", cat:"grammar", msg:"Use the past tense", ex:"\u201cYesterday\u201d needs a past-tense verb."},
+  {s:" to the market and "},
+  {s:"buyed", f:"bought", cat:"spelling", msg:"Irregular verb", ex:"buy \u2192 bought (not \u201cbuyed\u201d)."},
+  {s:" "},
+  {s:"a apple", f:"an apple", cat:"grammar", msg:"Article before a vowel", ex:"Use \u201can\u201d before a vowel sound."},
+  {s:". My friend "},
+  {s:"have", f:"has", cat:"grammar", msg:"Subject\u2013verb agreement", ex:"\u201cMy friend\u201d is singular \u2192 \u201chas\u201d."},
+  {s:" "},
+  {s:"many informations", f:"much information", cat:"learner", msg:"Uncountable noun", ex:"\u201cInformation\u201d is uncountable: much information."},
+  {s:" about healthy food."},
+];
+// timeline (seconds)
+const T_TYPE0=4.2, CPS=17, T_OPEN=12.0, FIX=[13.6,15.0,16.4], T_ALL=18.2, T_END=22.0, DUR=26;
+let off=0; TOK.forEach(k=>{k.a=off; off+=k.s.length; k.b=off;});
+const TOTAL=off, T_TYPED=T_TYPE0+TOTAL/CPS;
+const errs=TOK.filter(k=>k.f);
+errs.forEach((k,i)=>{ k.fixAt = i<3?FIX[i]:T_ALL+0.15*(i-3); k.markAt=T_TYPE0+k.b/CPS+0.35; });
+
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const prog=(t,a,b)=>ease(cl((t-a)/(b-a)));
+const $=id=>document.getElementById(id);
+const center=el=>{const r=el.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];};
+
+function caption(t){
+  const C=[[4.0,"Type anywhere on the web"],[8.0,"Mistakes are underlined as you type"],[11.3,"Click the T to open suggestions"],[13.2,"Fix each one with a single click"],[17.8,"\u2026or accept all safe fixes at once"],[19.4,"Clean writing \u2014 checked 100% on your device"]];
+  let txt="",st=0; for(const [s,c] of C) if(t>=s){txt=c;st=s;}
+  const sp=$('cap').firstChild; sp.textContent=txt;
+  sp.style.opacity = txt? cl((t-st)/0.3):0;
+  sp.style.transform=`translateY(${(1-cl((t-st)/0.3))*12}px)`;
+}
+
+function render(t){
+  // scene visibility
+  const ti=1-prog(t,3.2,3.8), en=prog(t,T_END,T_END+0.6);
+  $('title').style.opacity=ti; $('title').style.transform=`scale(${0.92+0.08*prog(t,0,0.8)})`;
+  $('title').style.filter=`blur(${(1-prog(t,0,0.8))*6}px)`;
+  const so=prog(t,3.4,4.0)*(1-en);
+  $('stage').style.opacity=so;
+  $('win').style.transform=`scale(${0.9+0.1*prog(t,3.4,4.2)})`;
+  $('end').style.opacity=en; $('end').style.transform=`scale(${0.94+0.06*en})`;
+
+  // text
+  const n=Math.floor(cl((t-T_TYPE0)*CPS,0,TOTAL));
+  let h="";
+  for(const k of TOK){
+    if(n<=k.a) break;
+    const vis=k.s.slice(0,n-k.a);
+    if(k.f && t>=k.fixAt){
+      const flash=t<k.fixAt+0.9?' class="fixflash"':'';
+      h+=`<span${flash}>${k.f}</span>`;
+    } else if(k.f && t>=k.markAt){
+      h+=`<span class="tg-mark tg-mark-${k.cat} tg-mark-err">${vis}</span>`;
+    } else h+=vis;
+  }
+  const blink = (t<T_TYPED+0.2) || Math.floor(t*2)%2===0;
+  $('ta').innerHTML=h+(t<T_OPEN&&blink&&t>T_TYPE0-0.5?'<span class="caret"></span>':'');
+
+  // pill
+  const live=errs.filter(k=>t>=k.markAt && t<k.fixAt);
+  const cnt=$('pillwrap').querySelector('.tg-pill-count');
+  cnt.textContent=live.length;
+  const pill=$('pillwrap').querySelector('.tg-pill');
+  pill.classList.toggle('tg-has-errors',live.length>0);
+  pill.classList.toggle('tg-clean',live.length===0 && t>T_TYPED);
+  // bump when count changes
+  let bump=0; for(const k of errs){ for(const e of [k.markAt,k.fixAt]){ const d=t-e; if(d>=0&&d<0.3) bump=Math.max(bump,Math.sin(d/0.3*Math.PI)); } }
+  $('pillwrap').style.transform=`scale(${1+0.18*bump})`;
+  $('pillwrap').style.opacity=prog(t,T_TYPE0,T_TYPE0+0.4);
+
+  // panel
+  const po=prog(t,T_OPEN,T_OPEN+0.45);
+  const pw=$('panelwrap'); pw.style.opacity=po; pw.style.transform=`translateX(${(1-po)*60}px)`;
+  pw.style.display=po>0?'block':'none';
+  const shown=errs.filter(k=>t<k.fixAt+0.4);
+  const words="Yesterday I went to the market and bought an apple. My friend has much information about healthy food.".split(/\s+/).length;
+  const remaining=errs.filter(k=>t<k.fixAt).length;
+  const score=100-remaining*7;
+  $('stats').innerHTML=`<div class="tg-stat"><div class="tg-stat-num">${remaining}</div><div class="tg-stat-lbl">Mistakes</div></div>
+    <div class="tg-stat tg-stat-good"><div class="tg-stat-num">${score}</div><div class="tg-stat-lbl">Grammar</div><div class="tg-bar"><span style="width:${score}%"></span></div></div>
+    <div class="tg-stat"><div class="tg-stat-num">B2</div><div class="tg-stat-lbl">Upper-int.</div><div class="tg-bar tg-bar-cyan"><span style="width:68%"></span></div></div>
+    <div class="tg-stat"><div class="tg-stat-num">${words}</div><div class="tg-stat-lbl">Words</div></div>`;
+  if(shown.length){
+    $('body').innerHTML=shown.map(k=>{
+      const d=cl((t-k.fixAt)/0.4), o=1-d;
+      return `<div class="tg-card" style="opacity:${o};transform:translateX(${d*40}px);max-height:${150*(1-ease(d))}px;${d>0?'padding-top:'+10*o+'px;padding-bottom:'+10*o+'px;margin-bottom:'+(-10*d)+'px;':''}">
+        <div class="tg-card-head"><span class="tg-dot tg-dot-${k.cat}"></span><b>${k.msg}</b></div>
+        <div class="tg-card-row"><span class="tg-strike">${k.s}</span> → <b class="tg-fix">${k.f}</b></div>
+        <div class="tg-card-explain-mini">${k.ex}</div>
+        <div class="tg-card-actions"><button class="tg-btn tg-btn-success tg-accept">Accept</button><button class="tg-btn tg-btn-ghost">Ignore</button></div></div>`;}).join('');
+  } else {
+    const e=prog(t,T_ALL+0.8,T_ALL+1.3);
+    $('body').innerHTML=`<div class="tg-empty" style="opacity:${e};transform:scale(${0.9+0.1*e})"><div class="tg-empty-icon">✓</div><h4>All clear!</h4><p>Nice work — your text looks clean. Keep writing!</p></div>`;
+  }
+
+  // cursor path: [startTime, endTime, targetFn]
+  const firstAccept=()=>{const b=$('body').querySelector('.tg-accept');return b?center(b):[1000,300];};
+  const pillC=()=>center(pill.querySelector(".tg-pill-logo"));
+  const P=[
+    [0, 0, ()=>[900,640]],
+    [T_TYPED+0.1, T_OPEN-0.25, pillC],
+    [T_OPEN+0.5, FIX[0]-0.2, firstAccept],
+    [FIX[2]+0.6, T_ALL-0.25, ()=>center($('acceptall'))],
+    [T_ALL+0.6, T_END, ()=>[1180,660]],
+  ];
+  // hold positions: compute statically per segment at its end, cached
+  window._cache=window._cache||{};
+  let pos=null;
+  for(let i=0;i<P.length;i++){
+    const [a,b,fn]=P[i];
+    if(t>=a){
+      const prev=i? (window._cache[i-1]||P[i-1][2]()) : fn();
+      if(t>=b){ if(!window._cache[i] ) window._cache[i]=fn(); pos=window._cache[i]; }
+      else { const to=fn(); const p=prog(t,a,b); pos=[prev[0]+(to[0]-prev[0])*p, prev[1]+(to[1]-prev[1])*p - Math.sin(p*Math.PI)*40]; }
+    }
+  }
+  const cu=$('cursor'); cu.style.transform=`translate(${pos[0]-4}px,${pos[1]-3}px)`;
+  cu.style.opacity = so*cl((t-(T_TYPED-0.2))/0.4);
+  // clicks
+  const clicks=[T_OPEN,...FIX,T_ALL];
+  const rp=$('ripple'); rp.style.opacity=0;
+  for(const c of clicks){ const d=t-c; if(d>=0&&d<0.45){ const r=8+d*80; rp.style.width=rp.style.height=r*2+'px';
+      rp.style.left=pos[0]-r+'px'; rp.style.top=pos[1]-r+'px'; rp.style.opacity=(1-d/0.45)*so; } }
+  caption(t);
+}
+window.DUR=DUR; render(0);
+</script></body></html>

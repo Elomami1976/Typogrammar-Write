@@ -29,7 +29,9 @@
     {
       id: 'sva-he-have',
       category: 'grammar', severity: 'error', level: 'basic',
-      pattern: /\b(he|she|it)\s+have\b/gi,
+      // Lookbehind: "does he have", "will she have", "to have" etc. are correct —
+      // after an auxiliary/modal the base form "have" is required.
+      pattern: /(?<!\b(?:do|does|did|will|would|shall|should|can|could|may|might|must|to|not|n't)\s)\b(he|she|it)\s+have\b/gi,
       replace: (m) => `${m[1]} has`,
       short: 'Subject–verb agreement',
       message: 'Subject–verb agreement',
@@ -107,8 +109,8 @@
     {
       id: 'sva-he-base-have',
       category: 'grammar', severity: 'error', level: 'basic',
-      // "he have", "she have", "it have" — already covered above by sva-he-have, kept for clarity
-      pattern: /\b(he|she|it)\s+(do|go)\b(?!\s+(?:not|n't))/gi,
+      // Lookbehind: "does he go", "let it go", "watch him...", "make it do" are correct.
+      pattern: /(?<!\b(?:do|does|did|will|would|shall|should|can|could|may|might|must|to|not|n't|let|lets|letting|make|makes|made|making|help|helps|helped|helping|watch|watched|watching|see|saw|seen|hear|heard|that|and|or|nor)\s)\b(he|she|it)\s+(do|go)\b(?!\s+(?:not|n't))/gi,
       replace: (m) => {
         const v = m[2].toLowerCase();
         const map = { do: 'does', go: 'goes' };
@@ -170,7 +172,9 @@
     {
       id: 'art-a-vowel',
       category: 'grammar', severity: 'error', level: 'basic',
-      pattern: /\ba\s+(?=[aeiouAEIOU])(?!one\b|user\b|university\b|unique\b|European\b|euro\b|ufo\b|UFO\b)([a-zA-Z]+)/g,
+      // Excluded: words starting with a "yu"/"wu" sound (useful, university, European,
+      // unanimous, one, once…) and U-acronyms ("a US citizen") — those correctly take "a".
+      pattern: /\ba\s+(?=[aeiouAEIOU])(?!one\b|once\b|onesie\b|u[sn]e|usu|uti|unani|ubiq|uni[a-z]|ur[aio]|eu[a-zA-Z]|ewe\b|ufo\b|U[A-Z])([a-zA-Z]+)/g,
       replace: (m) => `an ${m[1]}`,
       short: 'Article: a → an',
       message: 'Use "an" before a vowel sound',
@@ -179,7 +183,10 @@
     {
       id: 'art-an-cons',
       category: 'grammar', severity: 'error', level: 'basic',
-      pattern: /\ban\s+(?=[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])(?!hour\b|honest\b|honor\b|heir\b)([a-zA-Z]+)/g,
+      // Excluded: silent-h words (hour, honest, honor/honour, heir + derivatives) and
+      // acronyms whose first letter is pronounced with a vowel sound ("an MBA", "an FBI",
+      // "an SUV", "an X-ray") — F, H, L, M, N, R, S, X read as ef, aitch, el, em, en, ar, es, ex.
+      pattern: /\ban\s+(?=[bcdfghjklmnpqrstvwxyzBCDFGHJKLMNPQRSTVWXYZ])(?!hour|honest|honor|honour|heir|[FHLMNRSX][A-Z])([a-zA-Z]+)/g,
       replace: (m) => `a ${m[1]}`,
       short: 'Article: an → a',
       message: 'Use "a" before a consonant sound',
@@ -1224,12 +1231,12 @@
     { id:'gr-aint',        category:'grammar', severity:'error', level:'advanced', pattern:/\bain'?t\b/gi,                    replace:"isn't / aren't / am not", short:'Non-standard', message:'"ain\'t" is non-standard', explain:'In formal writing, use "isn\'t", "aren\'t", "am not", "haven\'t", or "hasn\'t" instead.' },
 
     // ---------- FORMAL TONE (advanced) ----------
-    { id:'tone-gonna',  category:'style', severity:'suggestion', level:'advanced', pattern:/\bgonna\b/gi,    replace:'going to', short:'Informal', message:'"gonna" is informal', explain:'In formal writing, use "going to".' },
-    { id:'tone-wanna',  category:'style', severity:'suggestion', level:'advanced', pattern:/\bwanna\b/gi,    replace:'want to',  short:'Informal', message:'"wanna" is informal', explain:'In formal writing, use "want to".' },
-    { id:'tone-gotta',  category:'style', severity:'suggestion', level:'advanced', pattern:/\bgotta\b/gi,    replace:'have to',  short:'Informal', message:'"gotta" is informal', explain:'In formal writing, use "have to" or "must".' },
-    { id:'tone-cuz',    category:'style', severity:'suggestion', level:'advanced', pattern:/\bcu[sz]\b/gi,   replace:'because',  short:'Informal', message:'"cuz" is informal', explain:'In formal writing, use "because".' },
-    { id:'tone-thru',   category:'style', severity:'suggestion', level:'advanced', pattern:/\bthru\b/gi,     replace:'through',  short:'Informal', message:'"thru" is informal', explain:'In formal writing, use "through".' },
-    { id:'tone-tho',    category:'style', severity:'suggestion', level:'advanced', pattern:/\btho\b/gi,      replace:'though',   short:'Informal', message:'"tho" is informal', explain:'In formal writing, use "though" or "although".' },
+    { id:'tone-gonna',  category:'style', severity:'suggestion', level:'basic', pattern:/\bgonna\b/gi,    replace:'going to', short:'Informal', message:'"gonna" is informal', explain:'In formal writing, use "going to".' },
+    { id:'tone-wanna',  category:'style', severity:'suggestion', level:'basic', pattern:/\bwanna\b/gi,    replace:'want to',  short:'Informal', message:'"wanna" is informal', explain:'In formal writing, use "want to".' },
+    { id:'tone-gotta',  category:'style', severity:'suggestion', level:'basic', pattern:/\bgotta\b/gi,    replace:'have to',  short:'Informal', message:'"gotta" is informal', explain:'In formal writing, use "have to" or "must".' },
+    { id:'tone-cuz',    category:'style', severity:'suggestion', level:'basic', pattern:/\bcu[sz]\b/gi,   replace:'because',  short:'Informal', message:'"cuz" is informal', explain:'In formal writing, use "because".' },
+    { id:'tone-thru',   category:'style', severity:'suggestion', level:'basic', pattern:/\bthru\b/gi,     replace:'through',  short:'Informal', message:'"thru" is informal', explain:'In formal writing, use "through".' },
+    { id:'tone-tho',    category:'style', severity:'suggestion', level:'basic', pattern:/\btho\b/gi,      replace:'though',   short:'Informal', message:'"tho" is informal', explain:'In formal writing, use "though" or "although".' },
     { id:'tone-ok',     category:'style', severity:'suggestion', level:'advanced', pattern:/\bok\b/gi,       replace:'okay',     short:'Informal', message:'"ok" is informal', explain:'In formal writing, prefer "okay" or "all right".' },
 
     // ---------- BRITISH vs AMERICAN (variety-aware) ----------
@@ -1438,6 +1445,17 @@
       },
       short:'Parallel structure', message:'Items in a list should match',
       explain:'After verbs like "like/love/enjoy", keep all items in -ing form: "She likes reading, swimming, and biking."' },
+    { id:'par-ger-ger-inf',
+      category:'grammar', severity:'suggestion', level:'basic',
+      // "swimming, running and to read" → "swimming, running and reading"
+      pattern:/\b(\w+ing),\s+(\w+ing),?\s+and\s+to\s+(\w+)\b/gi,
+      replace:(m)=>{
+        const v = m[3].toLowerCase();
+        const ing = /e$/.test(v) && !/ee$/.test(v) ? v.replace(/e$/, 'ing') : (/^[^aeiou]*[aeiou][^aeiouwxy]$/.test(v) ? v + v.slice(-1) + 'ing' : v + 'ing');
+        return m[0].replace(/,?\s+and\s+to\s+\w+$/i, `, and ${ing}`);
+      },
+      short:'Parallel structure', message:'Mix of -ing and infinitive in a list',
+      explain:'Items in a list should share the same form: "swimming, running, and reading" — not "and to read".' },
 
     // ========= PRONOUN AGREEMENT (FORMAL STYLE) =========
     { id:'pron-everyone-their',
@@ -1523,13 +1541,13 @@
       explain:'Continuous tenses need "be": am/is/are + verb-ing. "I am going home", not "I going home".' },
     { id:'miss-be-he-going',
       category:'grammar', severity:'error', level:'basic',
-      pattern:/(^|[.!?]\s+|\n|,\s+)(he|she|it)\s+(\w+ing)\b/g,
+      pattern:/(^|[.!?]\s+|\n|,\s+)(he|she|it)\s+(\w+ing)\b/gi,
       replace:(m)=>`${m[1]}${m[2]} is ${m[3]}`,
       short:'Missing "is"', message:'Missing auxiliary verb',
       explain:'"He/she/it" + verb-ing needs "is": "She is going", not "She going".' },
     { id:'miss-be-they-going',
       category:'grammar', severity:'error', level:'basic',
-      pattern:/(^|[.!?]\s+|\n|,\s+)(we|they|you)\s+(\w+ing)\b/g,
+      pattern:/(^|[.!?]\s+|\n|,\s+)(we|they|you)\s+(\w+ing)\b/gi,
       replace:(m)=>`${m[1]}${m[2]} are ${m[3]}`,
       short:'Missing "are"', message:'Missing auxiliary verb',
       explain:'"We/you/they" + verb-ing needs "are": "They are working", not "They working".' },
@@ -1678,10 +1696,10 @@
     { id:'trans-also-overuse',
       category:'style', severity:'suggestion', level:'advanced',
       // "Also, ... Also, ... Also,"
-      pattern:/(^|\n|[.!?]\s+)Also,\s+[^.!?\n]+[.!?]\s+Also,\s+[^.!?\n]+[.!?]\s+Also,/g,
+      pattern:/(^|\n|[.!?]\s+)(Also|However|Moreover|Furthermore|Therefore|Additionally|Besides|In\s+addition|Then|Finally),\s+[^.!?\n]+[.!?]\s+\2,\s+[^.!?\n]+[.!?]\s+\2,/g,
       replace:(m)=>m[0],
-      short:'Vary transitions', message:'"Also" used three times in a row',
-      explain:'Vary your transition words. Try "In addition", "Furthermore", "Moreover", or simply "And".' },
+      short:'Vary transitions', message:'The same transition word starts three sentences in a row',
+      explain:'Vary your transition words. Alternatives: "In addition", "Furthermore", "Moreover", "On the other hand", or simply joining two sentences.' },
     { id:'trans-firstly',
       category:'style', severity:'suggestion', level:'advanced',
       pattern:/\b(Firstly|Secondly|Thirdly|Lastly)\b/g,
@@ -1909,7 +1927,167 @@
         return `${m[1]} the ${m[2]} ${s}`;
       },
       short:'Third-person singular -s', message:'Singular noun needs verb-s',
-      explain:'A singular subject needs a verb with -s in the present: "after the school finishes", "when the movie ends".' }
+      explain:'A singular subject needs a verb with -s in the present: "after the school finishes", "when the movie ends".' },
+
+    // ========= v1.3 GAP-FIX PACK (from live-testing misses) =========
+
+    // Bare irregular past forms without an auxiliary: "she gived us" → "she gave us"
+    { id:'tense-irreg-bare-past',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(buyed|knowed|goed|comed|seed|eated|drinked|runned|swimmed|writed|telled|catched|teached|bringed|thinked|fighted|builded|maked|taked|gived|getted|finded|losed|leaved|feeled|meeted|sleeped|breaked|choosed|speaked|stealed|weared|winned|growed|throwed|drawed|flied|rided|sitted|hided|standed|payed|sayed)\b/gi,
+      replace:(m)=>{
+        const map = { buyed:'bought', knowed:'knew', goed:'went', comed:'came', seed:'saw', eated:'ate', drinked:'drank', runned:'ran', swimmed:'swam', writed:'wrote', telled:'told', catched:'caught', teached:'taught', bringed:'brought', thinked:'thought', fighted:'fought', builded:'built', maked:'made', taked:'took', gived:'gave', getted:'got', finded:'found', losed:'lost', leaved:'left', feeled:'felt', meeted:'met', sleeped:'slept', breaked:'broke', choosed:'chose', speaked:'spoke', stealed:'stole', weared:'wore', winned:'won', growed:'grew', throwed:'threw', drawed:'drew', flied:'flew', rided:'rode', sitted:'sat', hided:'hid', standed:'stood', payed:'paid', sayed:'said' };
+        return map[m[1].toLowerCase()] || m[0];
+      },
+      short:'Irregular past tense', message:'Wrong past tense form',
+      explain:'This verb has an irregular past tense: "gave" (not "gived"), "went" (not "goed"), "taught" (not "teached").' },
+
+    // "me and my friend goes" → "my friend and I go" (subject pronoun + polite order + agreement)
+    { id:'pron-me-and-subject',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bme\s+and\s+((?:my|his|her|our|their|the)\s+)?(\w+)\s+(go|goes|went|am|is|are|was|were|has|have|had|do|does|did|want|wants|like|likes|love|loves|play|plays|played|work|works|worked|study|studies|studied|think|thinks|live|lives)\b/gi,
+      replace:(m)=>{
+        const v = m[3].toLowerCase();
+        const fix = { goes:'go', is:'are', am:'are', was:'were', has:'have', does:'do', wants:'want', likes:'like', loves:'love', plays:'play', works:'work', studies:'study', thinks:'think', lives:'live' }[v] || v;
+        return `${m[1] || ''}${m[2]} and I ${fix}`;
+      },
+      short:'Subject pronoun "I"', message:'"me and ___" → "___ and I"',
+      explain:'When it is the subject of the sentence, use "I" (not "me"), and put yourself last: "My friend and I go", not "Me and my friend goes". With two subjects, the verb is plural.' },
+
+    // "me think / me want" → "I think / I want"
+    { id:'pron-me-verb',
+      category:'grammar', severity:'error', level:'basic',
+      // Lookbehind: "let me know", "make me feel", "tell me", "help me think" are correct.
+      pattern:/(?<!\b(?:let|lets|letting|make|makes|made|making|help|helps|helped|helping|watch|watched|see|saw|seen|hear|heard|tell|told|show|showed|shown|teach|taught|ask|asked|to|of)\s)\bme\s+(think|thinks|thought|believe|believes|want|wants|like|likes|need|needs|know|knows|hope|hopes|feel|feels|say|says)\b/gi,
+      replace:(m)=>{
+        const v = m[1].toLowerCase();
+        const base = { thinks:'think', believes:'believe', wants:'want', likes:'like', needs:'need', knows:'know', hopes:'hope', feels:'feel', says:'say' }[v] || v;
+        return `I ${base}`;
+      },
+      short:'Subject pronoun "I"', message:'"me think" → "I think"',
+      explain:'"Me" cannot be the subject of a verb. Use "I": "I think", "I want".' },
+
+    // "to many / to late" → "too many / too late"
+    { id:'cw-to-vs-too',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bto\s+(many|much|late|early|big|small|hard|easy|fast|slow|soon|often|far|expensive|cheap|difficult|young|old|hot|cold|long|short|tired|busy|loud|quiet|heavy|light|strong|weak|dangerous|complicated)\b/gi,
+      replace:(m)=>`too ${m[1]}`,
+      short:'to vs too', message:'Did you mean "too"?',
+      explain:'"Too" (double o) means "excessively" or "also": too many, too late. "To" is a preposition (go to school) or part of a verb (to run).' },
+
+    // "less minutes" → "fewer minutes" (less + plural countable noun)
+    { id:'count-less-plural',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bless\s+(minutes|hours|days|weeks|months|years|seconds|people|students|teachers|books|cars|things|mistakes|words|items|options|problems|questions|errors|dollars|euros|calories|jobs|children|friends|chances|opportunities|ideas|reasons|examples|pages|steps|tasks|rules|files|users|customers|products|features|tests|results|changes|messages|emails|comments|reviews|points|topics|classes|levels|games|movies|songs|photos|pictures|videos|apps|sites|links|buttons)\b/gi,
+      replace:(m)=>`fewer ${m[1]}`,
+      short:'less vs fewer', message:'Use "fewer" with countable nouns',
+      explain:'Use "fewer" with things you can count (fewer minutes, fewer books). "Less" is for uncountable amounts (less time, less money).' },
+
+    // "the teacher, which is" → "the teacher, who is" (who for people)
+    { id:'rel-which-for-person',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(teacher|man|woman|person|student|friend|doctor|nurse|boy|girl|child|children|people|brother|sister|neighbor|neighbour|colleague|manager|worker|driver|lady|guy|professor|employee|customer|author|writer|singer|player|parent|mother|father|uncle|aunt|cousin)(s)?(,)?\s+which\b/gi,
+      replace:(m)=>`${m[1]}${m[2]||''}${m[3]||''} who`,
+      short:'who for people', message:'Use "who" for people, not "which"',
+      explain:'"Which" refers to things; "who" refers to people: "the teacher, who is very nice" (not "which is").' },
+
+    // relative "what" after a noun: "students what arrive late" → "students that arrive late"
+    { id:'rel-what-for-that',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(students|people|things|mistakes|words|books|ideas|persons|children|friends|teachers|places|reasons|problems|questions|everything|something|anything|all)\s+what\s+(i|you|he|she|it|we|they|is|are|was|were|arrives?|arrived|happens?|happened|comes?|came|makes?|made)\b/gi,
+      replace:(m)=>`${m[1]} that ${m[2]}`,
+      short:'that, not what', message:'Use "that" (or "which/who"), not "what"',
+      explain:'"What" cannot introduce a relative clause after a noun. Use "that": "the mistakes that I made" (not "the mistakes what I made").' },
+
+    // "irregardless" → "regardless"
+    { id:'sp-irregardless',
+      category:'spelling', severity:'error', level:'basic',
+      pattern:/\birregardless\b/gi,
+      replace:'regardless',
+      short:'Non-standard word', message:'"irregardless" → "regardless"',
+      explain:'"Irregardless" is non-standard — the "ir-" prefix makes it a double negative. The correct word is "regardless".' },
+
+    // "the reason is because" → "the reason is that"
+    { id:'style-reason-is-because',
+      category:'style', severity:'suggestion', level:'basic',
+      pattern:/\b(the\s+)?reason\s+((?:\w+\s+){0,3}?)(is|was)\s+because\b/gi,
+      replace:(m)=>`${m[1]||''}reason ${m[2]||''}${m[3]} that`,
+      short:'Redundant', message:'"The reason is because" is redundant',
+      explain:'"Reason" already means "because". Say "The reason is that…" or simply "…because…", not both.' },
+
+    // "everythings / everyones" → contraction with apostrophe
+    { id:'sp-everythings',
+      category:'spelling', severity:'error', level:'basic',
+      pattern:/\b(everythings|everyones|everybodys|somethings\s+wrong)\b/gi,
+      replace:(m)=>{
+        const w = m[1].toLowerCase();
+        if (w === 'somethings wrong') return "something's wrong";
+        return w.slice(0, -1) + "'s";
+      },
+      short:'Missing apostrophe', message:'Add the apostrophe',
+      explain:'"Everything\'s" = "everything is". Add the apostrophe before the s.' },
+
+    // "was exited" → "was excited" (real-word confusable)
+    { id:'cw-exited-excited',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(am|is|are|was|were|be|been|being|so|very|really|super|get|gets|got|getting|feel|feels|felt|feeling|quite|pretty)\s+exited\b/gi,
+      replace:(m)=>`${m[1]} excited`,
+      short:'exited vs excited', message:'Did you mean "excited"?',
+      explain:'"Excited" (with a c) means thrilled or enthusiastic. "Exited" means went out of a place.' },
+
+    // do/does/did (+ n't) followed by a past-tense verb: "didn't did" → "didn't do", "didn't went" → "didn't go"
+    { id:'aux-do-past-verb',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(do|does|did|don'?t|doesn'?t|didn'?t)\s+(did|went|came|made|took|gave|got|saw|said|knew|thought|felt|told|found|ate|drank|wrote|slept|drove|flew|bought|brought|caught|taught|left|met|won|ran|sat|stood|spoke|broke|chose|stole|wore|grew|threw|drew|rode|hid|swam|had|was|paid|sold|held|heard|kept|sent|spent|lost|built|fought)\b/gi,
+      replace:(m)=>{
+        const base = { did:'do', went:'go', came:'come', made:'make', took:'take', gave:'give', got:'get', saw:'see', said:'say', knew:'know', thought:'think', felt:'feel', told:'tell', found:'find', ate:'eat', drank:'drink', wrote:'write', slept:'sleep', drove:'drive', flew:'fly', bought:'buy', brought:'bring', caught:'catch', taught:'teach', left:'leave', met:'meet', won:'win', ran:'run', sat:'sit', stood:'stand', spoke:'speak', broke:'break', chose:'choose', stole:'steal', wore:'wear', grew:'grow', threw:'throw', drew:'draw', rode:'ride', hid:'hide', swam:'swim', had:'have', was:'be', paid:'pay', sold:'sell', held:'hold', heard:'hear', kept:'keep', sent:'send', spent:'spend', lost:'lose', built:'build', fought:'fight' }[m[2].toLowerCase()] || m[2];
+        return `${m[1]} ${base}`;
+      },
+      short:'Base form after do/does/did', message:'Use the base verb after "do/does/did"',
+      explain:'After "do", "does", "did" (and their negatives), the main verb stays in the base form: "didn\'t do", "didn\'t go" — not "didn\'t did", "didn\'t went".' },
+
+    // "for receive / for get" → "to receive / to get" (purpose = to + infinitive)
+    { id:'prep-for-infinitive',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\bfor\s+(receive|get|buy|see|visit|learn|study|find|make|take|do|meet|ask|collect|obtain|discuss|improve|understand|know)\s+(a|an|the|some|any|my|your|his|her|our|their|this|that|these|those|more|it|them|him|her|us|information|money|help)\b/gi,
+      replace:(m)=>`to ${m[1]} ${m[2]}`,
+      short:'Purpose = "to + verb"', message:'"for + verb" → "to + verb"',
+      explain:'To express purpose, use "to + verb": "I went there to receive information", not "for receive".' },
+
+    // singular institution + don't: "the university don't" → "the university doesn't"
+    { id:'sva-institution-dont',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(the|this|that|my|your|his|her|our|their)\s+(university|school|company|government|team|bank|store|city|country|hotel|restaurant|hospital|office|club|shop|system|website|app|program|library|museum|airline|factory)\s+don'?t\b/gi,
+      replace:(m)=>`${m[1]} ${m[2]} doesn't`,
+      short:'Singular subject', message:'Singular noun takes "doesn\'t"',
+      explain:'A singular subject like "the university" needs "doesn\'t": "the university doesn\'t accept", not "don\'t accept".' },
+
+    // plural noun + that/who + singular verb: "students that arrives" → "students that arrive"
+    { id:'rel-plural-verb',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/\b(students|people|teachers|children|friends|things|mistakes|words|books|workers|customers|users|players|parents|men|women|kids|persons)\s+(that|who|which)\s+(arrives|comes|goes|makes|takes|wants|needs|likes|works|lives|has|is|was|does|says|gets|gives|knows|thinks|helps|plays|studies|teaches|watches)\b/gi,
+      replace:(m)=>{
+        const v = m[3].toLowerCase();
+        const plural = { has:'have', is:'are', was:'were', does:'do', goes:'go', says:'say', studies:'study', teaches:'teach', watches:'watch' }[v] || v.slice(0, -1);
+        return `${m[1]} ${m[2]} ${plural}`;
+      },
+      short:'Plural agreement', message:'Plural noun needs a plural verb',
+      explain:'The verb agrees with the plural noun before "that/who": "students that arrive late", not "arrives".' },
+
+    // "he like pizza" → "he likes pizza" (3rd-person singular -s on common verbs).
+    // Lookbehind excludes contexts where the base form is correct: after
+    // do/does/did, modals, "to", causatives (make/let/help/watch/see/hear),
+    // and subjunctive triggers (suggest/insist/demand + that).
+    { id:'sva-he-base-verb',
+      category:'grammar', severity:'error', level:'basic',
+      pattern:/(?<!\b(?:do|does|did|will|would|shall|should|can|could|may|might|must|to|not|n't|make|makes|made|making|let|lets|letting|help|helps|helped|helping|watch|watched|see|saw|seen|hear|heard|that|and|or|nor)\s)\b(he|she)\s+(like|want|need|know|think|live|work|play|study|watch|eat|drink|say|come|make|take|get|feel|look|seem|run|walk|talk|read|write|teach|learn|help|love|hate|use|try|start|stop|open|close|speak|listen|cook|clean|drive|sing|dance|wait|stay|agree|remember|forget|understand|believe|prefer|enjoy)\b(?!\s*(?:and|or|,))/gi,
+      replace:(m)=>{
+        const v = m[2].toLowerCase();
+        const s = /(s|x|z|ch|sh)$/.test(v) ? v + 'es' : /[^aeiou]y$/.test(v) ? v.slice(0,-1) + 'ies' : v + 's';
+        return `${m[1]} ${s}`;
+      },
+      short:'Third-person singular -s', message:'"he/she" needs the verb + -s',
+      explain:'With "he" and "she" in the present simple, add -s to the verb: "he likes pizza", "she works here".' }
   ];
 
   // Helper: stronger word for "very + adjective"
@@ -2000,8 +2178,14 @@
       if (rule.level === 'advanced' && !advanced) continue;
       if (rule.ielts && !ielts) continue;
 
-      // reset regex state
-      const re = new RegExp(rule.pattern.source, rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g');
+      // Reuse a compiled, global-flagged regex (built once at load) and just
+      // reset its lastIndex — recompiling ~200 patterns on every keystroke was
+      // needlessly expensive.
+      const re = rule._re || (rule._re = new RegExp(
+        rule.pattern.source,
+        rule.pattern.flags.includes('g') ? rule.pattern.flags : rule.pattern.flags + 'g'
+      ));
+      re.lastIndex = 0;
       let m;
       let safety = 0;
       while ((m = re.exec(text)) !== null && safety++ < 500) {
@@ -2035,14 +2219,27 @@
       }
     }
 
-    // Sort by start, then de-overlap (keep earliest match)
-    results.sort((a, b) => a.start - b.start || b.end - a.end - (a.end - a.start));
+    // Sort by start; on ties prefer errors over suggestions, then longer spans
+    // (a substantive match like "we was" beats a 1-letter capitalization span).
+    results.sort((a, b) =>
+      a.start - b.start ||
+      (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1) ||
+      (b.end - b.start) - (a.end - a.start));
+
+    // De-overlap. Special case: the sentence-capitalization rules match
+    // "<.!?> <letter>" — that 1-letter tail used to swallow a real grammar
+    // match starting at the same letter (e.g. "? we was" lost "we was → we
+    // were"). Instead of dropping the grammar match, fold the capitalization
+    // into it: keep the grammar card and uppercase its suggestion.
+    const CAP_IDS = new Set(['punct-lowercase-after-period', 'punct-lowercase-start']);
     const filtered = [];
-    let lastEnd = -1;
     for (const r of results) {
-      if (r.start >= lastEnd) {
-        filtered.push(r);
-        lastEnd = r.end;
+      const prev = filtered[filtered.length - 1];
+      if (!prev || r.start >= prev.end) { filtered.push(r); continue; }
+      if (CAP_IDS.has(prev.ruleId) && prev.end - 1 === r.start &&
+          !r.warnOnly && /^[a-z]/.test(r.suggestion || '')) {
+        r.suggestion = r.suggestion[0].toUpperCase() + r.suggestion.slice(1);
+        filtered[filtered.length - 1] = r;
       }
     }
     return filtered;

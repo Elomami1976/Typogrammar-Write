@@ -1,0 +1,25 @@
+# TypoGrammar Write
+
+> TypoGrammar Write is a privacy-first, offline-by-default browser writing assistant from Typogrammar.com.
+
+## Overview
+
+TypoGrammar Write helps English learners improve grammar, spelling, punctuation, capitalization, and style wherever they write online. Core checks run locally in the browser; no account is required. Users can choose US or UK English, personalize their dictionary, and enable an optional cloud check for additional analysis.
+
+The extension complements Typogrammar.com's free grammar lessons, writing tools, quizzes, IELTS preparation, and TOEFL preparation.
+
+## Primary pages
+
+- https://typogrammarwriter.free.je/ - Extension overview, benefits, and a TypoGrammar Write vs. Grammarly comparison.
+- https://typogrammarwriter.free.je/about.html - Purpose and connection to Typogrammar.com.
+- https://typogrammarwriter.free.je/privacy.html - Privacy information, including optional cloud-check disclosure.
+- https://typogrammarwriter.free.je/policy.html - Usage policy.
+- https://typogrammarwriter.free.je/contact.html - Contact information.
+
+## Install
+
+- Chrome Web Store: https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki
+
+## Contact
+
+- contact@typogrammar.com

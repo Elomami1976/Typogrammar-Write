@@ -1,0 +1,65 @@
+# TypoGrammar Write - typogrammarwriter.free.je
+# Upload to public_html/ and RENAME to  .htaccess  (leading dot, no .txt)
+
+Options -Indexes
+DirectoryIndex index.html
+
+# ---------------------------------------------------------------
+# Custom 404 (replaces InfinityFree's off-site redirect)
+# ---------------------------------------------------------------
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# --- Force HTTPS -------------------------------------------------
+# Two conditions: direct Apache, and behind InfinityFree's proxy.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^(.*)$ https://typogrammarwriter.free.je/$1 [R=301,L]
+
+# --- Force non-www ------------------------------------------------
+RewriteCond %{HTTP_HOST} ^www\.typogrammarwriter\.free\.je$ [NC]
+RewriteRule ^(.*)$ https://typogrammarwriter.free.je/$1 [R=301,L]
+
+# --- /index.html -> / ---------------------------------------------
+# THE_REQUEST is used so this matches only the original browser
+# request and cannot loop against DirectoryIndex.
+RewriteCond %{THE_REQUEST} \s/+index\.html[\s?] [NC]
+RewriteRule ^ / [R=301,L]
+</IfModule>
+
+# ---------------------------------------------------------------
+# Compression
+# ---------------------------------------------------------------
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml
+AddOutputFilterByType DEFLATE application/javascript application/xml
+AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+# ---------------------------------------------------------------
+# Browser caching
+# ---------------------------------------------------------------
+<IfModule mod_expires.c>
+ExpiresActive On
+ExpiresByType text/css            "access plus 1 month"
+ExpiresByType application/javascript "access plus 1 month"
+ExpiresByType image/png           "access plus 1 year"
+ExpiresByType image/svg+xml       "access plus 1 year"
+ExpiresByType text/html           "access plus 1 hour"
+</IfModule>
+
+# ---------------------------------------------------------------
+# Correct types for the SEO files
+# ---------------------------------------------------------------
+AddType application/xml .xml
+AddCharset UTF-8 .txt .html .xml
+
+# ---------------------------------------------------------------
+# Basic security headers
+# ---------------------------------------------------------------
+<IfModule mod_headers.c>
+Header set X-Content-Type-Options "nosniff"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

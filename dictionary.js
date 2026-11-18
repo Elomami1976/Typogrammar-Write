@@ -1,7 +1,7 @@
 // TypoGrammar Write — offline dictionary spellcheck
 //
 // Strategy:
-//  - Ship a comprehensive ~370k English word list as a separate text file
+//  - Ship a comprehensive ~530k English word list (dwyl/english-words + SCOWL size-95, US + GB) as a separate text file
 //    (dictionary-words.txt). Loaded lazily on first use via chrome.runtime.getURL,
 //    so it never blocks page load and never loads on pages without editable fields.
 //  - Until the big list is loaded, has() returns true for every word, so we never
@@ -58,7 +58,14 @@
     "hello","because","before","after","again","always","never","sometimes","really",
     "every","everyone","everything","something","someone","anything","anyone","nothing",
     "nobody","another","together","without","through","around","between","behind",
-    "important","beautiful","different","interesting","wonderful","possible","probably"
+    "important","beautiful","different","interesting","wonderful","possible","probably",
+    "believe","believed","believes","belief","receive","received","receives","because",
+    "definitely","experience","experiences","experienced","university","universities",
+    "information","regardless","excited","exciting","excellent","government","business",
+    "question","questions","problem","problems","answer","answers","example","examples",
+    "though","through","thought","enough","should","would","could","about","which","there",
+    "their","where","were","when","what","been","being","have","has","had","this","that",
+    "with","from","they","them","then","than","some","come","came","very","much","many"
   ];
   for (const w of COMMON_EXTRA) COMMON.add(w);
 
@@ -116,7 +123,9 @@
         const list = (changes.userDictionary.newValue) || [];
         for (const w of list) if (typeof w === 'string') USER_SET.add(w.toLowerCase());
       });
-    } catch (e) {}
+    } catch (e) {
+      console.warn('[TypoGrammar] Failed to load user dictionary:', e);
+    }
   }
   loadUserDict();
 
@@ -124,6 +133,7 @@
     if (!word) return;
     const w = String(word).toLowerCase();
     USER_SET.add(w);
+    SUG_CACHE.clear();
     try {
       chrome.storage.local.get('userDictionary', (data) => {
         const arr = (data && Array.isArray(data.userDictionary)) ? data.userDictionary.slice() : [];
@@ -135,6 +145,7 @@
   function removeUserWord(word) {
     const w = String(word || '').toLowerCase();
     USER_SET.delete(w);
+    SUG_CACHE.clear();
     try {
       chrome.storage.local.get('userDictionary', (data) => {
         const arr = ((data && Array.isArray(data.userDictionary)) ? data.userDictionary : []).filter(x => x !== w);
@@ -228,10 +239,17 @@
   // then ranks candidates by a composite score so common words and same-first-letter
   // matches are preferred over odd 1-edit deletions of leading letters
   // (e.g. "schol" -> "school", not "chol").
+  // Memoize suggestions: while typing, the same unknown words get re-checked on
+  // every keystroke pause — scanning the 530k-word set again for each would cost
+  // tens of ms per word. Cleared when the user dictionary changes.
+  const SUG_CACHE = new Map();
+  const SUG_CACHE_MAX = 500;
+
   function suggest(word, maxDist) {
     maxDist = maxDist || 2;
     word = word.toLowerCase();
     if (USER_SET.has(word) || SET.has(word)) return null;
+    if (SUG_CACHE.has(word)) return SUG_CACHE.get(word);
     const wL = word.length;
     const firstA = word.charCodeAt(0);
     const firstB = wL > 1 ? word.charCodeAt(1) : -1;
@@ -263,7 +281,10 @@
 
     for (const cand of USER_SET) visit(cand);
     for (const cand of SET) visit(cand);
-    return best && bestD <= maxDist ? best : null;
+    const result = best && bestD <= maxDist ? best : null;
+    if (SUG_CACHE.size >= SUG_CACHE_MAX) SUG_CACHE.clear();
+    SUG_CACHE.set(word, result);
+    return result;
   }
 
   // Skip patterns: URLs, emails, hashtags, mentions, anything containing a digit.

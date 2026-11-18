@@ -3,7 +3,7 @@
 <div align="center">
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-blue?logo=googlechrome)](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
-![Version](https://img.shields.io/badge/version-1.2.0-blue)
+![Version](https://img.shields.io/badge/version-1.5.0-blue)
 ![Manifest](https://img.shields.io/badge/manifest-v3-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20offline-success)
@@ -58,7 +58,7 @@ TypoGrammar Write is a **Chrome browser extension** that checks your grammar, sp
 | **Articles** | `a apple` → `an apple`, `a hour` → `an hour` |
 | **Learner Mistakes** | `capable to` → `capable of`, `discuss about` → `discuss`, `married with` → `married to`, `I use to play` → `I used to play` |
 | **Uncountable Nouns** | `informations`, `advices`, `furnitures`, `knowledges` |
-| **Spelling** | Offline dictionary with **370,000+ English words** plus your own personal dictionary |
+| **Spelling** | Offline dictionary with **530,000+ English words (US + British)** plus your own personal dictionary |
 | **Capitalization** | First letter of every sentence, days/months, pronoun `i` → `I` |
 | **Style** | `due to the fact that` → `because`, double spaces, `very very`, weak academic openers |
 
@@ -161,7 +161,7 @@ The manifest declares only the `storage` permission. No `host_permissions` for e
 ## Roadmap
 
 - [x] Publish to Chrome Web Store — [available now](https://chromewebstore.google.com/detail/typogrammar-write/efdcbgkkccmclmfifkhpkampenagicki)
-- [x] 370k-word offline dictionary with smart suggestions
+- [x] 530k-word offline dictionary with smart suggestions
 - [x] Custom personal word list (Add to dictionary button + options page)
 - [x] Verb tense & modal rules (past continuous, present perfect, conditionals, irregular past participles)
 - [ ] More grammar rules (passive voice, reported speech, gerund vs. infinitive)
@@ -173,6 +173,14 @@ The manifest declares only the `storage` permission. No `host_permissions` for e
 
 ## Changelog
 
+### v1.4.0 — July 2026
+- **Dark mode** (Auto / Light / Dark) across popup, options, and the on-page panel
+- **Dictionary expanded to 530,000+ words** (SCOWL merge) — full British English support
+- **+20 grammar rules** from live testing: irregular past tense (`gived` → `gave`), to/too, less/fewer, who/which for people, double-negative chains, `me and my friend goes`, and more
+- Fixed sentence-capitalization swallowing grammar errors (`? we was` now fixes to `We were`)
+- Fixed false positives: `Does he have…`, `Let it go`, `a useful`, `an MBA`, `let me know`
+- ☕ Support link in popup; version numbers now read from the manifest
+
 ### v1.2.0 — May 2026
 - **+16 verb-tense rules**: past continuous, present continuous, present perfect with `since`, first conditional, modal + base verb, irregular past participles, past-time markers, `used to`, third-person `-s`, and more
 - **Damerau–Levenshtein** spelling distance — typos like `yaer` → `year`, `teh` → `the`, `recieve` → `receive` are now caught reliably
@@ -182,7 +190,7 @@ The manifest declares only the `storage` permission. No `host_permissions` for e
 - Fixed "Accept all safe fixes" mashing words across newlines (`alreadyClose`, `IDont`, `carIs`)
 
 ### v1.1.0 — Earlier 2026
-- 370,000-word offline dictionary (lazy-loaded on first use)
+- 465,000-word offline dictionary (lazy-loaded on first use)
 - Personal user dictionary with **+ Dictionary** button and options-page management
 - Pinned panel/pill to viewport corner (no more jumping with each keystroke)
 

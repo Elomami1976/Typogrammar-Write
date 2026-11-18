@@ -122,16 +122,39 @@
 
   function mergeResults(a, b) {
     if (!b || !b.length) return a;
+    // Sort existing spans by start and precompute a running max of their end
+    // offsets. An incoming span overlaps iff some existing span starts before
+    // its end AND the largest end among those exceeds its start — an
+    // O((n+m) log n) check instead of scanning all of `a` for every span.
+    const sorted = a.slice().sort((x, y) => x.start - y.start);
+    const maxEnd = new Array(sorted.length);
+    let running = -Infinity;
+    for (let i = 0; i < sorted.length; i++) {
+      running = Math.max(running, sorted[i].end);
+      maxEnd[i] = running;
+    }
     const out = a.slice();
     for (const s of b) {
-      let overlap = false;
-      for (const e of a) {
-        if (s.start < e.end && s.end > e.start) { overlap = true; break; }
-      }
-      if (!overlap) out.push(s);
+      if (!overlapsSorted(sorted, maxEnd, s)) out.push(s);
     }
     out.sort((x, y) => x.start - y.start);
     return out;
+  }
+
+  // Returns true if span `s` overlaps any interval in `sorted` (sorted by
+  // start, with maxEnd[i] = max end offset over sorted[0..i]).
+  function overlapsSorted(sorted, maxEnd, s) {
+    // Binary search for the last interval whose start < s.end.
+    let lo = 0, hi = sorted.length - 1, idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (sorted[mid].start < s.end) { idx = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    if (idx < 0) return false;
+    // Among intervals [0..idx] (all starting before s.end), an overlap exists
+    // iff the largest end offset among them is greater than s.start.
+    return maxEnd[idx] > s.start;
   }
 
   function scheduleCloudCheck(text) {
@@ -153,7 +176,7 @@
         updateWidgetCloudBadge();
         if (!resp || !resp.ok) return;
         cloudCacheText = text;
-        cloudCacheResults = resp.matches || [];
+        cloudCacheResults = Array.isArray(resp.matches) ? resp.matches : [];
         // re-render with merged
         if (activeField && getText(activeField) === text) {
           recheckActive();
@@ -167,6 +190,20 @@
     const dot = widget.querySelector('.tg-cloud-dot');
     if (dot) dot.classList.toggle('tg-cloud-active', cloudInflight > 0);
   }
+
+  // -------- theme (light / dark / auto) --------
+  function applyTheme() {
+    const theme = (SETTINGS && SETTINGS.theme) || 'auto';
+    const dark = theme === 'dark' ||
+      (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    for (const el of [widget, panel, overlay]) {
+      if (el) el.classList.toggle('tg-dark', dark);
+    }
+  }
+  // In Auto mode, follow OS theme changes live.
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  } catch (e) {}
 
   function debounceRecheck() {
     if (recheckTimer) clearTimeout(recheckTimer);
@@ -209,6 +246,7 @@
 
   function renderUI() {
     ensureWidget();
+    applyTheme();
     const errs = lastResults.filter(r => r.severity === 'error').length;
     const total = lastResults.length;
     const pill = widget.querySelector('.tg-pill');
@@ -267,6 +305,7 @@
 
   function togglePanel() {
     ensurePanel();
+    applyTheme();
     const open = panel.classList.toggle('tg-open');
     if (open) { positionPanel(); renderPanel(); }
   }
@@ -394,8 +433,9 @@
     if (sug.warnOnly) return; // nothing to apply
     const text = getText(activeField);
     if (sug.original !== '' && text.slice(sug.start, sug.end) !== sug.original) {
-      // text changed — re-find first occurrence
-      const idx = text.indexOf(sug.original);
+      // Text shifted — find the occurrence nearest the original offset so we
+      // don't fix the wrong instance when the same typo repeats.
+      const idx = nearestOccurrence(text, sug.original, sug.start);
       if (idx < 0) { recheckActive(); return; }
       sug.start = idx; sug.end = idx + sug.original.length;
     }
@@ -403,6 +443,21 @@
     setText(activeField, updated);
     bumpStat('correctionsAccepted', 1);
     debounceRecheck();
+  }
+
+  // Find the occurrence of `needle` in `text` whose start offset is closest
+  // to `hint`. Prevents accepting a fix on the wrong repetition of a typo.
+  function nearestOccurrence(text, needle, hint) {
+    if (!needle) return -1;
+    let best = -1, bestDist = Infinity, from = 0;
+    for (;;) {
+      const idx = text.indexOf(needle, from);
+      if (idx < 0) break;
+      const dist = Math.abs(idx - hint);
+      if (dist < bestDist) { bestDist = dist; best = idx; }
+      from = idx + 1;
+    }
+    return best;
   }
 
   function ignoreOne(i) {
@@ -514,6 +569,23 @@
     m.innerHTML = parts.join('');
   }
 
+  // Lightweight overlay follow-on-scroll: updates position + scroll offset
+  // only, without re-escaping the text or rebuilding marked spans.
+  function repositionOverlay() {
+    if (!overlay || overlay.style.display === 'none' || !activeField) return;
+    if (activeField.tagName !== 'TEXTAREA' && activeField.tagName !== 'INPUT') return;
+    const r = activeField.getBoundingClientRect();
+    overlay.style.top = r.top + 'px';
+    overlay.style.left = r.left + 'px';
+    overlay.style.width = r.width + 'px';
+    overlay.style.height = r.height + 'px';
+    if (mirror) {
+      mirror.scrollTop = activeField.scrollTop;
+      mirror.scrollLeft = activeField.scrollLeft;
+      mirror.style.transform = `translate(${-activeField.scrollLeft}px, ${-activeField.scrollTop}px)`;
+    }
+  }
+
   function highlightOverlay(i, on) {
     if (!mirror) return;
     const el = mirror.querySelector(`[data-i="${i}"]`);
@@ -536,6 +608,10 @@
       if (panel && panel.classList.contains('tg-open')) return;
       // if a different editable was focused, ignore
       if (ae && isEditable(ae) && ae !== activeField) return;
+      // Nothing relevant is focused any more — hide the overlay + widget.
+      activeField = null;
+      lastResults = [];
+      renderUI();
     }, 80);
   }
   function onInput(e) {
@@ -545,7 +621,9 @@
   function onScrollOrResize() {
     // Widget and panel are pinned to viewport corner — no need to reposition
     // on scroll. Only the overlay (textarea underlines) needs to follow scroll.
-    renderOverlay();
+    // Reposition cheaply instead of rebuilding the mirror HTML, so scrolling a
+    // very long textarea stays smooth.
+    repositionOverlay();
   }
   function onViewportResize() {
     positionWidget();

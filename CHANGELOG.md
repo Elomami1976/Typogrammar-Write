@@ -7,6 +7,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.1] — 2026-10-19
+
+### Changed
+- **New brand icon.** The pen-nib mark is replaced by the TypoGrammar `tg` monogram across all extension icon sizes (16, 32, 48, 128), the toolbar popup, and the options page.
+
+### Removed
+- Old pen-nib assets: `128×128.png` (duplicate), `128x128.svg`, `48x48.svg`, `512x512.svg`.
+
+---
+
+## [1.4.0] — 2026-07-17
+
+### Fixed
+- **Sentence-capitalization no longer swallows grammar errors.** `"? we was"` used to show only the capital-letter fix and silently drop `we was → we were`. Overlapping capitalization matches are now folded into the grammar fix (one combined card: `we was → We were`).
+- **False positive on correct questions**: `Does he have the key?` was wrongly "corrected" to `has` by the subject–verb rule, which also fought the do/does/did rule in an endless loop. The rule now skips subjects preceded by an auxiliary or modal.
+- Overlap resolution now prefers errors over style suggestions and longer matches over shorter ones at the same position.
+- Removed non-words (`irregardless`, `informations`, `advices`) from the bundled wordlist.
+- Better spelling suggestions: `beleive` now suggests `believe` (not `beleave`) via an expanded frequency list.
+
+### Added
+- **Gap-fix rule pack (17 new rules)** from live testing:
+  - Bare irregular past tense: `gived` → `gave`, `goed` → `went`, `teached` → `taught`
+  - Subject pronoun order/case: `me and my friend goes` → `my friend and I go`; `me think` → `I think`
+  - `to many` → `too many` (to/too confusable)
+  - `less minutes` → `fewer minutes` (less/fewer with countables)
+  - `the teacher, which is` → `who is` (who for people)
+  - Relative `what`: `mistakes what I made` → `mistakes that I made`
+  - `irregardless` → `regardless`; `everythings` → `everything's`
+  - `the reason is because` → `the reason is that`
+  - `was exited` → `was excited` (real-word confusable)
+  - do/does/did + past-tense verb → base form (`didn't went` → `didn't go`)
+  - `for receive` → `to receive` (purpose infinitive)
+  - `the university don't` → `doesn't`; `students that arrives` → `arrive`
+- Informal-word suggestions (`gonna`, `wanna`, `tho`, `thru`, `cuz`, `gotta`) now show in basic mode, not only Advanced.
+
+### Performance
+- Spelling suggestions are memoized — re-checking unchanged typos while typing costs ~0 ms instead of ~40 ms per word.
+
+### Added (UI)
+- **Dark mode** across the popup, options page, and the on-page suggestions panel. New Theme setting (Auto / Light / Dark) in both the popup quick settings and the options page — Auto follows the system theme and updates live when the OS switches.
+- **☕ Support link** (buymeacoffee.com/typogrammar) in the popup header.
+- Footer version in the popup and options page is now read from the manifest, so it can never go stale.
+
+### Changed
+- **Dictionary expanded from 465k to 530,480 words** by merging SCOWL size-95 (US + GB spellings) into the dwyl base list. British spellings (`organisation`, `colour`, `prioritised`, `analysing`, …) and modern/technical vocabulary are now recognized offline. Known non-words (`irregardless`, `informations`, `advices`) are excluded so the grammar rules keep catching them. Attribution added in `DICTIONARY-LICENSES.txt`.
+
 ## [1.2.0] — 2026-05-21
 
 ### Added
@@ -44,7 +90,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.0] — 2026
 
 ### Added
-- **370,000-word offline dictionary** (`dictionary-words.txt`, dwyl/english-words, MIT) — lazy-fetched via `chrome.runtime.getURL` on the first text check.
+- **465,000-word offline dictionary** (`dictionary-words.txt`, dwyl/english-words, MIT) — lazy-fetched via `chrome.runtime.getURL` on the first text check.
 - **Personal user dictionary** stored in `chrome.storage.local.userDictionary`, manageable from the options page (add / remove chips).
 - `onReady(cb)` hook on `window.TGDict` so the first check no longer runs against an empty dictionary.
 

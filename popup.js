@@ -1,6 +1,13 @@
 // TypoGrammar Write — popup script
 const get = (id) => document.getElementById(id);
 
+// theme: 'auto' follows the OS; 'light'/'dark' force it
+function applyTheme(theme) {
+  const dark = theme === 'dark' ||
+    (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+
 async function load() {
   const data = await chrome.storage.local.get(null);
   const cats = data.categories || {};
@@ -14,6 +21,11 @@ async function load() {
     s.classList.toggle('on', s.dataset.v === (data.mode || 'basic'));
   });
 
+  applyTheme(data.theme || 'auto');
+  document.querySelectorAll('.seg[data-key="theme"] span').forEach(s => {
+    s.classList.toggle('on', s.dataset.v === (data.theme || 'auto'));
+  });
+
   document.querySelectorAll('input[data-cat]').forEach(cb => {
     cb.checked = cats[cb.dataset.cat] !== false;
   });
@@ -22,6 +34,10 @@ async function load() {
   get('stat-mistakes').textContent = stats.mistakesFound || 0;
   get('stat-fixes').textContent = stats.correctionsAccepted || 0;
   get('stat-words').textContent = stats.wordsChecked || 0;
+
+  // footer version — always matches the manifest, never goes stale
+  const ver = document.getElementById('version');
+  if (ver) ver.textContent = 'v' + chrome.runtime.getManifest().version;
 
   // mode badge: 100% offline vs cloud
   const badge = document.getElementById('mode-badge');
@@ -53,6 +69,15 @@ function bind() {
       document.querySelectorAll('.seg[data-key="mode"] span').forEach(x => x.classList.remove('on'));
       s.classList.add('on');
       save({ mode: s.dataset.v });
+    });
+  });
+
+  document.querySelectorAll('.seg[data-key="theme"] span').forEach(s => {
+    s.addEventListener('click', () => {
+      document.querySelectorAll('.seg[data-key="theme"] span').forEach(x => x.classList.remove('on'));
+      s.classList.add('on');
+      applyTheme(s.dataset.v);
+      save({ theme: s.dataset.v });
     });
   });
 
